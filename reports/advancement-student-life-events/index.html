@@ -543,13 +543,15 @@
         }
         const list = document.createElement('div');
         list.className = 'breakout-cards';
-        sessions.forEach(function (session) { list.appendChild(breakoutCard(session)); });
+        // Gray "of N" beside each count: N = registrants who picked any talk in this slot.
+        const slotTotal = 'of ' + respondents.toLocaleString();
+        sessions.forEach(function (session) { list.appendChild(breakoutCard(session, undefined, slotTotal)); });
         group.appendChild(list);
         container.appendChild(group);
       });
 
       document.getElementById('breakout-note').textContent = hasSlots
-        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form; attendees can still switch sessions at the event.'
+        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form, with the gray total being everyone who picked a talk for that slot; attendees can still switch sessions at the event.'
         : record.breakoutRespondents.toLocaleString() + ' of ' + registrantCount(record.registrants) + ' chose at least one breakout session. Each card counts the registrants who chose that session on the registration form; attendees can still switch sessions at the event.';
     }
 
