@@ -594,6 +594,11 @@
       container.replaceChildren();
       section.hidden = groups.length === 0;
       if (!groups.length) return;
+      const talkTotals = new Map();
+      record.sessionA.concat(record.sessionB).forEach(function (session) {
+        const key = session.name.toLocaleLowerCase();
+        talkTotals.set(key, (talkTotals.get(key) || 0) + session.count);
+      });
 
       groups.forEach(function (slot) {
         const sessions = sortedSessions(record[slot.key]);
@@ -613,7 +618,12 @@
         }
         const list = document.createElement('div');
         list.className = 'breakout-cards';
-        sessions.forEach(function (session) { list.appendChild(breakoutCard(session)); });
+        // With time slots, a gray "/ N" beside each count: N = that same talk's
+        // picks in Session A and Session B added together.
+        sessions.forEach(function (session) {
+          const talkTotal = hasSlots && slot.key !== 'breakouts' ? '/ ' + (talkTotals.get(session.name.toLocaleLowerCase()) || session.count).toLocaleString() : '';
+          list.appendChild(breakoutCard(session, undefined, talkTotal));
+        });
         group.appendChild(list);
         container.appendChild(group);
       });
@@ -621,7 +631,7 @@
       if (hasSlots) container.appendChild(breakoutTotalsTable(record));
 
       document.getElementById('breakout-note').textContent = hasSlots
-        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form; the table below adds Session A and Session B together to rank the talks; attendees can still switch sessions at the event.'
+        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form. The gray number is the total for that same talk across Session A and Session B, and the table below ranks the talks by it; attendees can still switch sessions at the event.'
         : record.breakoutRespondents.toLocaleString() + ' of ' + registrantCount(record.registrants) + ' chose at least one breakout session. Each card counts the registrants who chose that session on the registration form; attendees can still switch sessions at the event.';
     }
 
