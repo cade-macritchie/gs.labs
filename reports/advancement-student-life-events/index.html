@@ -206,6 +206,17 @@
     .breakout-name { margin: 0; color: var(--nb-black); font: 700 1.05rem/1.35 var(--nb-font-heading); overflow-wrap: anywhere; }
     .breakout-count { color: var(--nb-black); font: 700 1.8rem/1 var(--nb-font-heading); font-variant-numeric: tabular-nums; }
     .breakout-share { margin-left: 8px; color: var(--muted); font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .breakout-totals { margin: 0 0 14px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); background: var(--white); box-shadow: var(--shadow); }
+    .breakout-totals summary { padding: 14px 20px; color: var(--nb-black); font: 700 .95rem/1.3 var(--nb-font-heading); cursor: pointer; }
+    .breakout-totals[open] summary { border-bottom: 1px solid var(--border); }
+    .breakout-totals-scroll { overflow-x: auto; }
+    .breakout-totals-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .breakout-totals-table th, .breakout-totals-table td { padding: 10px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+    .breakout-totals-table tbody tr:last-child td { border-bottom: 0; }
+    .breakout-totals-table th { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .breakout-totals-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .breakout-totals-table th:nth-child(1), .breakout-totals-table th:nth-child(n+3) { text-align: right; }
+    .breakout-totals-table td:last-child { color: var(--nb-black); font-weight: 700; }
     .breakout-note { margin: 0 0 24px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
     .registration-chart-panel { padding: 24px; }
     .registration-chart-heading { margin: 0; color: var(--navy); font: 700 1.3rem/1.25 'Playfair Display', Georgia, serif; }
@@ -507,6 +518,65 @@
       return count.toLocaleString() + ' registrant' + (count === 1 ? '' : 's');
     }
 
+    // Drill-down under the breakout cards: every talk with its Session A and
+    // Session B picks added together, most popular first. A talk offered in
+    // both slots is one row (matched by name, ignoring case). Registrants who
+    // only answered the old no-time-slot field aren't in it, same as the cards.
+    function breakoutTotalsTable(record) {
+      const rows = new Map();
+      [['a', record.sessionA], ['b', record.sessionB]].forEach(function (slot) {
+        slot[1].forEach(function (session) {
+          const key = session.name.toLocaleLowerCase();
+          const row = rows.get(key) || { name:session.name, a:0, b:0 };
+          row[slot[0]] += session.count;
+          rows.set(key, row);
+        });
+      });
+      const sorted = Array.from(rows.values()).map(function (row) {
+        row.count = row.a + row.b;
+        return row;
+      }).sort(function (left, right) {
+        return right.count - left.count || left.name.localeCompare(right.name, undefined, { sensitivity:'base', numeric:true });
+      });
+
+      const details = document.createElement('details');
+      details.className = 'breakout-totals';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Most popular breakouts (Session A + Session B)';
+      details.appendChild(summary);
+      if (!sorted.length) {
+        const none = document.createElement('p');
+        none.className = 'breakout-group-copy';
+        none.textContent = 'No one has picked a breakout yet.';
+        details.appendChild(none);
+        return details;
+      }
+
+      const table = document.createElement('table');
+      table.className = 'breakout-totals-table';
+      const head = table.createTHead().insertRow();
+      ['#', 'Breakout', 'Session A', 'Session B', 'Total'].forEach(function (label) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = label;
+        head.appendChild(th);
+      });
+      const body = table.createTBody();
+      sorted.forEach(function (row, index) {
+        const tr = body.insertRow();
+        [index + 1, row.name, row.a, row.b, row.count].forEach(function (value, cell) {
+          const td = tr.insertCell();
+          td.textContent = typeof value === 'number' ? value.toLocaleString() : value;
+          if (cell !== 1) td.className = 'num';
+        });
+      });
+      const wrap = document.createElement('div');
+      wrap.className = 'breakout-totals-scroll';
+      wrap.appendChild(table);
+      details.appendChild(wrap);
+      return details;
+    }
+
     // One card per session the event's registrants picked, busiest first.
     // An event with time-slot answers gets a Session A group and a Session B
     // group (each shown even before anyone picks it); registrants who
@@ -543,15 +613,15 @@
         }
         const list = document.createElement('div');
         list.className = 'breakout-cards';
-        // Gray "of N" beside each count: N = registrants who picked any talk in this slot.
-        const slotTotal = 'of ' + respondents.toLocaleString();
-        sessions.forEach(function (session) { list.appendChild(breakoutCard(session, undefined, slotTotal)); });
+        sessions.forEach(function (session) { list.appendChild(breakoutCard(session)); });
         group.appendChild(list);
         container.appendChild(group);
       });
 
+      if (hasSlots) container.appendChild(breakoutTotalsTable(record));
+
       document.getElementById('breakout-note').textContent = hasSlots
-        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form, with the gray total being everyone who picked a talk for that slot; attendees can still switch sessions at the event.'
+        ? 'Each card counts the registrants who picked that talk for that time slot on the registration form; the table below adds Session A and Session B together to rank the talks; attendees can still switch sessions at the event.'
         : record.breakoutRespondents.toLocaleString() + ' of ' + registrantCount(record.registrants) + ' chose at least one breakout session. Each card counts the registrants who chose that session on the registration form; attendees can still switch sessions at the event.';
     }
 
