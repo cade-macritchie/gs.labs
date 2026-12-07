@@ -1,5 +1,6 @@
 # Working agreements
 
+- **Whenever Cade asks for a change, push it** — don't stop at the local edit, and don't wait for a separate "push it". Commit only the files you changed (his other uncommitted changes stay out) and push to `origin/main`. Confirmed 2026-12-07.
 - After finishing a discrete piece of work (a feature, fix, or other logical unit of change), commit it and push to `origin/main` without asking for confirmation first. Still follow the existing git safety rules (no `--force`, no `--no-verify`, no amending published commits, review `git status`/`git diff` before staging, don't commit files that look like secrets).
 - Don't commit mid-task on every individual file edit — group each logical task into one commit.
 - One-off deliverables (CSVs, reports, exported files, etc. that aren't part of the tracked codebase) go in `../local.files.misc/` (next to this repo, i.e. `my projects/local.files.misc/`), not the temp scratchpad directory. Use the existing subfolder for the relevant project/event if one exists (`BTC/`, `Slate exports/`), otherwise `Other/`.
