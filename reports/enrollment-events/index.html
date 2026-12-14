@@ -137,6 +137,9 @@
     </div>
 
     <div class="section-divider"><div class="section-eyebrow">Detailed View</div><div class="section-heading">Event Yield Drill-down</div></div>
+    <div class="drilldown-table-tools" style="justify-content:flex-end">
+      <button id="event-export" class="csv-export-button" type="button">Export CSV</button>
+    </div>
     <div class="panel">
       <table class="data-table">
         <thead>
@@ -674,6 +677,22 @@
     });
     document.getElementById('event-stage-close').addEventListener('click', closeEventStage);
     document.getElementById('event-stage-search').addEventListener('input', function () { if (activeEvent && activeEventStage) renderEventStageRecords(activeEvent, activeEventStage); });
+    document.getElementById('event-export').addEventListener('click', function () {
+      const events = sortedEvents(filteredEvents());
+      const adjusted = useAdjustedApplicants;
+      const rounded = function (value) { return value == null ? '' : Math.round(value * 100) / 100; };
+      ui.downloadCsv('enrollment-events', [
+        { label:'Event', key:'title' },
+        { label:'Start Date', value:function (event) { return event.startdate || ''; } },
+        { label:'End Date', value:function (event) { return event.enddate || ''; } },
+        { label:'Registrants', key:'registrants' },
+        { label:'Spend', value:function (event) { return rounded(event.expenses); } },
+        { label:'Inquiries', value:inquiryCount },
+        { label:adjusted ? 'Adjusted Applicants' : 'Applicants', value:function (event) { return rounded(applicantCount(event)); } },
+        { label:'Students', key:'students' },
+        { label:adjusted ? 'Cost per Adjusted Applicant' : 'Cost per Applicant', value:function (event) { return rounded(applicantCost(event)); } }
+      ], events);
+    });
     document.getElementById('event-stage-export').addEventListener('click', function () {
       if (!activeEvent || !activeEventStage) return;
       const records = filteredEventStageRecords(activeEvent, activeEventStage).slice().sort(function (a, b) { return clean(a.name).localeCompare(clean(b.name), undefined, { sensitivity:'base' }); });
