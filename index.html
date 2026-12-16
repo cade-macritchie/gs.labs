@@ -80,6 +80,8 @@
     .hub-tab[aria-selected="true"] { color: #fff; background: var(--navy); }
     .hub-tab:focus-visible { outline: 3px solid rgba(8,124,120,.3); outline-offset: 2px; }
     .tab-panel[hidden] { display: none !important; }
+    /* Inactive: kept in the file so it can be switched back on by removing the class. */
+    .is-inactive { display: none !important; }
 
     /* ---- Cards (GS 2026 brand) ----
        Numbered index, uppercase Montserrat title over a short rust rule, gold
@@ -268,10 +270,10 @@
       <p class="intro-subtitle">Monitor, analyze, and optimize every stage of the enrollment funnel from one place.</p>
     </div>
 
-    <div class="hub-tabs" role="tablist" aria-label="Admissions sections">
+    <div class="hub-tabs is-inactive" role="tablist" aria-label="Admissions sections">
       <button id="reports-tab" class="hub-tab" type="button" role="tab" aria-selected="true" aria-controls="reports-panel" data-heading="Reports">Reports</button>
-      <button id="tools-tab" class="hub-tab" type="button" role="tab" aria-selected="false" aria-controls="tools-panel" tabindex="-1" data-heading="Tools">Tools</button>
-      <button id="training-tab" class="hub-tab" type="button" role="tab" aria-selected="false" aria-controls="training-panel" tabindex="-1" data-heading="Training Materials">Training Materials</button>
+      <button id="tools-tab" class="hub-tab is-inactive" type="button" role="tab" aria-selected="false" aria-controls="tools-panel" tabindex="-1" data-heading="Tools">Tools</button>
+      <button id="training-tab" class="hub-tab is-inactive" type="button" role="tab" aria-selected="false" aria-controls="training-panel" tabindex="-1" data-heading="Training Materials">Training Materials</button>
     </div>
 
     <section id="reports-panel" class="tab-panel" role="tabpanel" aria-labelledby="reports-tab">
@@ -318,7 +320,7 @@
           <p class="tool-copy">Rank recent emails and texts by clicks and replies, then let AI pick out what the most successful mailings have in common.</p>
           <span class="tool-open">Open report <span aria-hidden="true">&rarr;</span></span>
         </a>
-        <a class="tool-card" href="https://enroll.gs.edu/portal/cohort_dashboard">
+        <a class="tool-card is-inactive" href="https://enroll.gs.edu/portal/cohort_dashboard">
           <svg class="tool-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3.5a3 3 0 110 6 3 3 0 010-6zM16.5 5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM2 19c0-3.6 2.7-6.5 6-6.5s6 2.9 6 6.5v1.5H2zM15.2 20.5V19c0-1.9-.6-3.6-1.7-4.9a5 5 0 018.5 3.6v2.8z"/></svg>
           <span class="tool-index" aria-hidden="true">07</span>
           <h2 class="tool-title">Cohort Dashboard</h2>
@@ -328,7 +330,7 @@
       </div>
     </section>
 
-    <section id="tools-panel" class="tab-panel" role="tabpanel" aria-labelledby="tools-tab" hidden>
+    <section id="tools-panel" class="tab-panel is-inactive" role="tabpanel" aria-labelledby="tools-tab" hidden>
       <div class="tool-grid">
         <a class="tool-card" href="https://enroll.gs.edu/portal/better_query">
           <svg class="tool-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10.4 2.6a7.8 7.8 0 100 15.6 7.8 7.8 0 000-15.6zm0 2.6a5.2 5.2 0 110 10.4 5.2 5.2 0 010-10.4zM15.2 17 17 15.2 21.9 20.1 20.1 21.9z"/></svg>
@@ -361,7 +363,7 @@
       </div>
     </section>
 
-    <section id="training-panel" class="tab-panel" role="tabpanel" aria-labelledby="training-tab" hidden>
+    <section id="training-panel" class="tab-panel is-inactive" role="tabpanel" aria-labelledby="training-tab" hidden>
       <div class="tool-grid" id="training-root">
         <button class="tool-card folder-card" type="button" aria-expanded="false" aria-controls="slate-video-folder">
           <svg class="tool-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 4.6h7.4l2.2 2.4H20v2.8H6.2L3.4 19.4H2zM7.2 11.4H23l-3 9H4.2z"/></svg>
@@ -423,7 +425,7 @@
   (function () {
     'use strict';
     const heading = document.getElementById('intro-heading');
-    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]:not(.is-inactive)'));
 
     function selectTab(selected, focus) {
       tabs.forEach(function (tab) {
