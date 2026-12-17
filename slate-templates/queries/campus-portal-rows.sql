@@ -1,4 +1,4 @@
--- Slate Custom SQL query "campus_rows" for the Campus Portal (portal campus_portal, Output Node campus_rows).
+-- Slate Custom SQL query "campus_rows" for the Directors Portal (portal campus_portal, Output Node campus_rows).
 -- See slate-templates/wrappers/campus-portal-wrapper.liquid.html for the columns and who sees what.
 --
 -- DRAFT, NOT RUN IN SLATE. Written from the tables the Teaching Site hub queries already use

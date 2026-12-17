@@ -1,7 +1,7 @@
 <!--
-  Campus Portal homepage tab. Express Portal "Campus Portal (Tab)" (key
+  Directors Portal homepage tab. Express Portal "Directors Portal (Tab)" (key
   campus_portal_tab, Scope User, Security Type User), view "Home", one Static
-  Content part holding exactly the HTML below. Database > Tabs "Campus Portal"
+  Content part holding exactly the HTML below. Database > Tabs "Directors Portal"
   (Scope Homepage, Type Portal) shows it. Leave the tab's Read Permission empty:
   the query decides who gets rows, and anyone without a scope sees a no-access
   message.
@@ -15,8 +15,8 @@
   Keep "{{", "}}", "{%" and "%}" out of this file: Express Portal content is
   Liquid. The Static Content editor keeps the script as written.
 -->
-<div id="campusNote" style="font-family:Arial,sans-serif;font-size:14px;color:#555;padding:12px">Loading the Campus Portal...</div>
-<iframe id="campusFrame" src="https://cade-macritchie.github.io/gs.labs/reports/campus-portal/" title="Campus Portal" referrerpolicy="origin" style="width:100%;height:100vh;min-height:600px;border:0;display:block"></iframe>
+<div id="campusNote" style="font-family:Arial,sans-serif;font-size:14px;color:#555;padding:12px">Loading the Directors Portal...</div>
+<iframe id="campusFrame" src="https://cade-macritchie.github.io/gs.labs/reports/campus-portal/" title="Directors Portal" referrerpolicy="origin" style="width:100%;height:100vh;min-height:600px;border:0;display:block"></iframe>
 <script>
 (function () {
   'use strict';
@@ -69,7 +69,7 @@
     note.textContent = '';
     var msg = document.createElement('p');
     msg.style.margin = '0 0 12px';
-    msg.textContent = 'The Campus Portal could not load inside this tab (' + reason + '). This happens in the Slate mobile app.';
+    msg.textContent = 'The Directors Portal could not load inside this tab (' + reason + '). This happens in the Slate mobile app.';
     var link = document.createElement('a');
     link.href = dataUrl;
     link.textContent = 'Open the data page';

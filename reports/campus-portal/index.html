@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="origin">
-  <title>Campus Portal</title>
+  <title>Directors Portal</title>
   <script defer src="../../assets/portal-analytics.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,14 +63,14 @@
   <header class="gs-header">
     <a class="wordmark" href="../../" target="_top" aria-label="Return to Admissions"><img class="wordmark-logo" src="../../assets/brand-new/gs-logo-horizontal-white.png" alt="Gateway Seminary"></a>
     <div class="header-divider"></div>
-    <span class="header-title">Campus Portal</span>
+    <span class="header-title">Directors Portal</span>
     <div class="header-spacer"></div>
   </header>
 
   <div id="loading" class="loading">Waiting for data from Slate…</div>
   <main id="app" class="container" hidden>
     <div class="page-intro">
-      <h1 id="title" class="intro-heading">Campus Portal</h1>
+      <h1 id="title" class="intro-heading">Directors Portal</h1>
       <p id="subtitle" class="intro-subtitle"></p>
       <div id="scopes" class="scope-chips"></div>
     </div>
@@ -304,7 +304,7 @@
     if (event.data.type !== 'enrollment-dashboard-data') return;
     var p = event.data.payload || {};
     if (p.access === false) {
-      $('loading').textContent = 'The Campus Portal is for campus directors, their assistants and bilingual program directors. You don\'t have access to it.';
+      $('loading').textContent = 'The Directors Portal is for campus directors, their assistants and bilingual program directors. You don\'t have access to it.';
       return;
     }
     state.regs = Array.isArray(p.regs) ? p.regs : [];
@@ -314,7 +314,7 @@
     var names = state.scopes.map(scopeName);
     var campusOnly = state.scopes.length && state.scopes.every(function (s) { return s.type === 'campus'; });
     var programOnly = state.scopes.length && state.scopes.every(function (s) { return s.type === 'program'; });
-    $('title').textContent = names.length === 1 ? names[0] : 'Campus Portal';
+    $('title').textContent = names.length === 1 ? names[0] : 'Directors Portal';
     $('subtitle').textContent = campusOnly
       ? 'Students, the courses they are registered for, and the teaching sites for your campus.'
       : programOnly ? 'Courses and students in your bilingual program, taught across campuses and teaching sites.'
