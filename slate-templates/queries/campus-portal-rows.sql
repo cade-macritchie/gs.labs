@@ -1,38 +1,61 @@
 -- Slate Custom SQL query "campus_rows" for the Directors Portal (portal campus_portal, Output Node campus_rows).
 -- See slate-templates/wrappers/campus-portal-wrapper.liquid.html for the columns and who sees what.
 --
--- DRAFT, NOT RUN IN SLATE. Written from the tables the Teaching Site hub queries already use
--- (IA/teaching-sites/slate/teaching_sites_feed.sql: [dataset.row], [field], [entity], [person], [lookup.prompt]).
--- Three things below are marked CONFIRM; fill them in and test as yourself before anyone else opens the portal.
--- It FAILS CLOSED: until CONFIRM 1 is filled in, `grants` is empty, so the portal returns no rows to anyone.
+-- Written from the tables the Teaching Site hub queries already use
+-- (IA/teaching-sites/slate/teaching_sites_feed.sql: [dataset.row], [field], [entity], [person]) and the Enrollment
+-- Hub's hub_rows access check ([role.user] + [role] "Record Access" scoped to a population).
 --
--- CONFIRM 1  grants          copy the access check from the Enrollment Hub's hub_rows query (the
---                            "@identity holds Record Access scoped to population X" part). It must return
---                            one row per scope the signed-in user holds: (scope, scope_type, code).
--- CONFIRM 2  campus_members  how a person is placed in a campus. Below: the "Campus Assigned" person field.
---                            If you scope by the campus record-set POPULATION instead, join that membership
---                            here (same population as the grant in CONFIRM 1) so grant and membership agree.
--- CONFIRM 3  division field  the Course Sections dataset field that carries J1's INSTITUT_DIV_CDE (MB, KB, EB).
---                            feed-B-course-registrations.sql exports it as PROGRAM_DIV; check Slate's
---                            Course Sections source mapping for the field key and put it in `div_field`.
+-- ONE PLACEHOLDER to replace when pasting into Slate: __ADMIN_EMAIL__ (the Slate login email of the
+-- administrator who should see every scope, the same bypass hub_rows has). The repo is public, so the
+-- address is not committed. Leave it as is and the bypass matches nobody.
 --
--- Known from the Teaching Site hub: Course Sections dataset e928c0c9-f0f7-4883-a524-bc7204b10cc1 (fields
--- section_teaching_site, cs_course_code, cs_section, cs_term_code, cs_title, cs_instructor, cs_credits);
+-- Access check (confirmed against Slate 2026-12-17). A user holds a scope when their Record Access role is
+-- scoped to that population (Database > User Permissions, "Current Roles" line):
+--   Campus directors      Record Access (Campus - AZC|BAC|PNWC|RMC - All Students)
+--   Bilingual directors   Record Access (Chinese-English | Korean-English Bilingual Record Set)
+-- Campus ONT (Campus - ONT - All Students, 6,000+ students) is deliberately NOT granted here: nobody asked
+-- for it. Add a row to `scopes` to turn it on.
+-- Campus scope shows the students who are in that campus population (the very population the grant is
+-- scoped to, so grant and membership cannot disagree) and every course they are registered for.
+-- Program scope shows only registrations in sections whose J1 Institutional Division (field
+-- section_program_div) is the program's code: MB = Chinese-English, KB = Korean-English.
+-- It FAILS CLOSED: a user with none of these roles (and not the admin) gets no rows at all.
+--
+-- Tested in Slate 2026-12-17 by swapping @identity for a user id (the query as saved uses @identity):
+--   admin -> all six scopes; Campus Director AZC -> campus:AZC only; PNWC director -> campus:PNWC only;
+--   Korean-English director -> program:KB only (every row division KB); an unknown id and a staff user with no
+--   scoped Record Access -> 0 rows. Running the query from the admin side (no portal) returns 0 rows because
+--   @identity is empty there: that is normal, test through /portal/campus_portal.
+--
+-- Course Sections dataset e928c0c9-f0f7-4883-a524-bc7204b10cc1 (fields section_teaching_site, cs_course_code,
+-- cs_section, cs_term_code, cs_title, cs_instructor, cs_credits, section_program_div);
 -- Course Enrollments entity 345d0fd8... (ce_reg_status, ce_section related -> the section row).
 
 with cfg as (
-  select cast('cs_program_div' as varchar(60)) as div_field            -- CONFIRM 3
+  select cast('__ADMIN_EMAIL__' as varchar(200)) as admin_email
 ),
--- ------------------------------------------------------------------ CONFIRM 1
+-- ------------------------------------------------------------------ access
 -- One row per scope the signed-in user holds. scope_type 'campus' or 'program'.
--- code: AZC / BAC / PNWC / RMC / ONT for campus; MB / KB for program.
--- Record set -> scope (fill in the population GUIDs from Populations / Role Based):
---   Arizona Campus Record Set -> campus AZC       Bay Area -> BAC     Pacific Northwest -> PNWC
---   Rocky Mountain -> RMC                         Chinese-English Bilingual -> program MB
---   Korean-English Bilingual -> program KB        (Spanish-English is EB; not requested yet)
+scopes as (
+  select * from (values
+    ('campus',  'AZC',  'abd80e85-09bc-4a87-8464-a34dd1c7ec2e'),   -- Campus - AZC - All Students
+    ('campus',  'BAC',  '7c99a8f4-bb9d-4b46-b18d-e48ff7358867'),   -- Campus - BAC - All Students
+    ('campus',  'PNWC', 'f0524e83-f0dd-4da3-a450-4e2bfbf4980a'),   -- Campus - PNWC - All Students
+    ('campus',  'RMC',  '25461a36-4e3d-41b3-b746-6aff917c7593'),   -- Campus - RMC - All Students
+    ('program', 'MB',   '26bc7495-d464-49cc-9ae9-286128cb118b'),   -- Chinese-English Bilingual Record Set
+    ('program', 'KB',   'c0b94ab6-949c-4b19-8e0a-26d9bf5134ef')    -- Korean-English Bilingual Record Set
+  ) v(scope_type, code, pop)
+),
 grants as (
-  select cast(null as varchar(20)) as scope_type, cast(null as varchar(10)) as code
-  where 1 = 0                                                            -- fail closed until filled in
+  select s.scope_type, s.code, s.pop
+  from scopes s
+  where exists (
+          select 1 from [role.user] ru join [role] r on r.[id] = ru.[role]
+          where ru.[user] = @identity and r.[name] = 'Record Access'
+            and cast(ru.[population] as varchar(40)) = s.pop)
+     or exists (
+          select 1 from [user] ux
+          where ux.[id] = @identity and ux.[email] = (select admin_email from cfg))
 ),
 -- ------------------------------------------------------------------ sections
 sec as (
@@ -44,7 +67,8 @@ sec as (
     max(case when f.[field]='cs_title' then cast(f.[value] as varchar(200)) end) as title,
     max(case when f.[field]='cs_instructor' then cast(f.[value] as varchar(120)) end) as instr,
     max(case when f.[field]='cs_credits' then cast(f.[value] as varchar(10)) end) as credits,
-    max(case when f.[field]=(select div_field from cfg) then upper(ltrim(rtrim(cast(f.[value] as varchar(10))))) end) as div
+    -- literal field key: Slate rejects a subquery inside max(...) ("Cannot perform an aggregate function ...")
+    max(case when f.[field]='section_program_div' then upper(ltrim(rtrim(cast(f.[value] as varchar(10))))) end) as div
   from [dataset.row] dr join [field] f on f.[record]=dr.[id]
   where dr.[dataset]='e928c0c9-f0f7-4883-a524-bc7204b10cc1'
   group by dr.[id], dr.[key]
@@ -56,19 +80,6 @@ enr as (
   from [entity] e join [field] f on f.[record]=e.[id]
   where lower(cast(e.[entity] as varchar(40))) like '345d0fd8%'
   group by e.[id], e.[record]
-),
--- ------------------------------------------------------------------ CONFIRM 2
--- Campus of each person. "Campus Assigned" is the person field Queryomatic calls campus_assigned
--- (maindb export per_campus_assigned). Field key and the prompt-value -> code mapping to confirm.
-campus_members as (
-  select f.[record] as pid,
-    case cast(coalesce(lp.[export],lp.[value],f.[value]) as varchar(80))
-      when 'Arizona Campus' then 'AZC' when 'Bay Area Campus' then 'BAC'
-      when 'Pacific Northwest Campus' then 'PNWC' when 'Rocky Mountain Campus' then 'RMC'
-      when 'Ontario Campus' then 'ONT' else null end as code
-  from [field] f
-  left join [lookup.prompt] lp on lp.[id]=try_convert(uniqueidentifier,f.[prompt])
-  where f.[field]='campus_assigned'                                      -- CONFIRM 2 (field key)
 ),
 -- J1 teaching-site code -> name (from the Teaching Site portals' NAMES map; extend as codes are mapped)
 site_names as (
@@ -88,10 +99,11 @@ regs as (
   join enr e on 1=1
   join sec s on lower(cast(s.sid as varchar(40)))=e.sec_id
   join [person] p on p.[id]=e.pid
-  left join campus_members cm on cm.pid=p.[id]
   where
-    -- campus grant: the student belongs to the campus; every course they are registered for comes with them
-    (g.scope_type='campus' and cm.code=g.code)
+    -- campus grant: the student is in the campus population; every course they are registered for comes with them
+    (g.scope_type='campus' and exists (
+        select 1 from [population] po
+        where po.[record]=p.[id] and cast(po.[population] as varchar(40))=g.pop))
     -- program grant: only registrations in sections whose division code is the program's (MB / KB)
     or (g.scope_type='program' and s.div=g.code)
 )
