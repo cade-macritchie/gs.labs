@@ -56,7 +56,9 @@
     .empty { padding: 28px 18px; color: var(--muted); text-align: center; }
     .note { margin: 10px 2px 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
     .more { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid #e5eaec; background: #fafbfb; color: var(--nb-teal); font-weight: 700; cursor: pointer; }
-    @media (max-width: 640px) { .container { width: calc(100% - 32px); } }
+    /* Use the screen: the shared .container caps at 1180px, which looks small on a wide monitor. */
+    .campus-portal .container { width: calc(100% - 48px); max-width: 1800px; }
+    @media (max-width: 640px) { .campus-portal .container { width: calc(100% - 32px); } }
   </style>
 </head>
 <body class="campus-portal">
