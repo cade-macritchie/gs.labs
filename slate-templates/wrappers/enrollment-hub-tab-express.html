@@ -1,0 +1,92 @@
+<!--
+  Enrollment Hub homepage tab. Express Portal "Enrollment Hub (Tab)" (key
+  enrollment_hub_tab, Scope User, Security Type User), view "Home", one Static
+  Content part holding exactly the HTML below. Database > Tabs "Enrollment Hub"
+  (Scope Homepage, Type Portal) shows it; the tab's Read Permission limits it
+  to the enrollment specialists.
+
+  Data comes from the custom portal enrollment_hub (query hub_rows; see
+  enrollment-hub-wrapper.liquid.html): this page fetches /portal/enrollment_hub
+  (same origin, same signed-in user), reads the hidden #hubData rows with
+  DOMParser (nothing is executed), and posts them to the hosted page. It
+  re-fetches every 2 minutes so new people appear without a reload. Copied from
+  cohort-dashboard-tab-express.html (same mobile-app cookie fallback).
+
+  Keep "{{", "}}", "{%" and "%}" out of this file: Express Portal content is
+  Liquid. The Static Content editor keeps the script as written.
+-->
+<div id="hubNote" style="font-family:Arial,sans-serif;font-size:14px;color:#555;padding:12px">Loading the Enrollment Hub...</div>
+<iframe id="hubFrame" src="https://cade-macritchie.github.io/gs.labs/reports/enrollment-hub/" title="Enrollment Hub" referrerpolicy="origin" style="width:100%;height:100vh;min-height:600px;border:0;display:block"></iframe>
+<script>
+(function () {
+  'use strict';
+  var dashboard = 'enrollment-hub';
+  var frameOrigin = 'https://cade-macritchie.github.io';
+  var dataUrl = '/portal/enrollment_hub';
+  var fields = ['k','ref','rid','name','status','created','submitted','dcode','dwhen','admitted','today'];
+  var frame = document.getElementById('hubFrame');
+  var note = document.getElementById('hubNote');
+  var payload = null;
+  var finished = false;
+  function read(node, key) { var el = node.querySelector('.' + key); return el ? el.textContent.trim() : ''; }
+  function sendData() { if (payload && frame.contentWindow) frame.contentWindow.postMessage({ type: 'enrollment-dashboard-data', dashboard: dashboard, payload: payload }, frameOrigin); }
+  function parse(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    if (!doc.getElementById('hubData')) throw new Error('no data in response');
+    var rows = Array.from(doc.querySelectorAll('#hubData .r')).map(function (node) {
+      var row = {};
+      fields.forEach(function (key) { row[key] = read(node, key); });
+      return row;
+    }).filter(function (row) { return row.k === 'inq' || row.k === 'app'; });
+    var today = '';
+    rows.forEach(function (row) { if (!today && row.today) today = row.today; });
+    return { rows: rows, today: today };
+  }
+  function openRecord(value) {
+    try { var url = new URL(String(value || ''), window.location.origin); if (url.origin === window.location.origin) window.open(url.href, '_blank', 'noopener'); } catch (e) {}
+  }
+  window.addEventListener('message', function (event) {
+    if (event.origin !== frameOrigin || event.source !== frame.contentWindow || !event.data || event.data.dashboard !== dashboard) return;
+    if (event.data.type === 'enrollment-dashboard-ready') sendData();
+    if (event.data.type === 'enrollment-dashboard-resize') frame.style.height = Math.max(600, Math.min(Number(event.data.height) || 600, 20000)) + 'px';
+    if (event.data.type === 'enrollment-dashboard-open-record') openRecord(event.data.url);
+  });
+  frame.addEventListener('load', sendData);
+
+  // Mobile fallback: the Slate mobile app doesn't send the session cookie on
+  // this fetch (503 cookie page). On the first load failing, hide the frame and
+  // offer the data portal's own page as a top-level link.
+  function fallback(reason) {
+    if (finished) return;
+    finished = true;
+    frame.style.display = 'none';
+    note.style.display = 'block';
+    note.textContent = '';
+    var msg = document.createElement('p');
+    msg.style.margin = '0 0 12px';
+    msg.textContent = 'The Enrollment Hub could not load inside this tab (' + reason + '). This happens in the Slate mobile app.';
+    var link = document.createElement('a');
+    link.href = dataUrl;
+    link.textContent = 'Open the data page';
+    link.style.cssText = 'display:inline-block;padding:12px 18px;background:#234048;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold';
+    note.appendChild(msg);
+    note.appendChild(link);
+  }
+  function load(first) {
+    return fetch(dataUrl, { credentials: 'same-origin' })
+      .then(function (resp) { return resp.ok ? resp.text() : Promise.reject(new Error('HTTP ' + resp.status)); })
+      .then(function (html) {
+        var next = parse(html);
+        if (first && finished) return;
+        payload = next;
+        note.style.display = 'none';
+        finished = true;
+        sendData();
+      })
+      .catch(function (err) { if (first) fallback(err.message); });
+  }
+  var timer = setTimeout(function () { fallback('timed out'); }, 20000);
+  load(true).then(function () { clearTimeout(timer); });
+  setInterval(function () { if (payload && !document.hidden) load(false); }, 120000);
+}());
+</script>

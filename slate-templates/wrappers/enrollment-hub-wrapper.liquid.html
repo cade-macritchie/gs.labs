@@ -1,0 +1,25 @@
+<!--
+  Enrollment Hub data portal. Portal "Enrollment Hub" (key enrollment_hub,
+  Security Type User), folder Enrollment Tools. No page of its own: the Express
+  Portal "Enrollment Hub (Tab)" (enrollment-hub-tab-express.html) fetches this
+  portal's page, reads the hidden #hubData div and posts the rows to the hosted
+  page (reports/enrollment-hub). Keep this portal.
+
+  One Liquid export, hub_rows (Custom SQL, query "hub_rows", Output Node
+  hub_rows). It returns people in the "Enrollment Specialist Record Set"
+  population (c4ed3bd5-ea6a-4d14-8db3-47f56887d753, Master's only by its own
+  rule) from the last 30 days, as two kinds of row:
+    k = inq : Person status Inquiry/Prospect/Applicant, created in the window.
+              rid = person GUID.
+    k = app : Master's-round (key STD) application created, submitted or
+              admitted (decision AT or ADP) in the window. rid = application GUID.
+  Columns: k, ref (person reference ID), rid, name, status (person status for
+  inq, application status for app), created, submitted, dcode (latest decision
+  code), dwhen (its date), admitted (latest AT/ADP decision date), today (Slate's
+  date). Times are Slate's own clock (Eastern).
+
+  Scope: the Custom SQL filters on the record-set population, so everyone sees
+  the same set. Who can open the tab is the homepage tab's Read Permission.
+  No gateway, Worker or key is involved.
+-->
+<div id="hubData" style="display:none">{% for r in hub_rows %}<div class="r"><span class="k">{{ r.k }}</span><span class="ref">{{ r.ref }}</span><span class="rid">{{ r.rid }}</span><span class="name">{{ r.name }}</span><span class="status">{{ r.status }}</span><span class="created">{{ r.created }}</span><span class="submitted">{{ r.submitted }}</span><span class="dcode">{{ r.dcode }}</span><span class="dwhen">{{ r.dwhen }}</span><span class="admitted">{{ r.admitted }}</span><span class="today">{{ r.today }}</span></div>{% endfor %}</div>

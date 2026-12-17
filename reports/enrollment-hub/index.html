@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="origin">
+  <title>Enrollment Hub</title>
+  <script defer src="../../assets/portal-analytics.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&amp;family=Open+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/dashboard.css">
+  <style>
+    /* GS 2026 brand, same tokens as reports/cohort-dashboard (see BRANDGUIDE.md). */
+    @font-face { font-family: 'Tiempos Fine'; src: url('../../assets/fonts/TiemposFine-Semibold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Tiempos Fine'; src: url('../../assets/fonts/TiemposFine-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    .enrollment-hub {
+      --nb-black:#0c0f14; --nb-darkgray:#2c343a; --nb-teal:#234048; --nb-rust:#c44329; --nb-gold:#d3a422; --nb-grayblue:#708aa2;
+      --nb-radius:4px;
+      --nb-font-heading:'Tiempos Fine',Georgia,serif; --nb-font-subheading:Montserrat,'Segoe UI',sans-serif; --nb-font-body:'Open Sans',system-ui,sans-serif;
+      font-family: var(--nb-font-body);
+    }
+    .enrollment-hub .gs-header { background: linear-gradient(120deg, var(--nb-black), var(--nb-darkgray)); }
+    .enrollment-hub .wordmark-logo { height: 26px; width: auto; }
+    .enrollment-hub .header-title { display: inline-flex; align-items: center; gap: 10px; color: var(--nb-gold); font-family: var(--nb-font-subheading); }
+    .enrollment-hub .page-intro { background: linear-gradient(122deg, var(--nb-black), var(--nb-darkgray)); border-radius: var(--nb-radius); }
+    .enrollment-hub .page-intro::after { background: var(--nb-gold); }
+    .enrollment-hub .intro-heading { font-family: var(--nb-font-heading); }
+    .enrollment-hub .intro-subtitle { color: rgba(255,255,255,.82); }
+    .enrollment-hub .controls-row, .enrollment-hub .toggle-group, .enrollment-hub .panel, .enrollment-hub .stat-cell { border-radius: var(--nb-radius); }
+    .enrollment-hub .ctrl-label, .enrollment-hub .toggle-btn, .enrollment-hub .stat-lbl { font-family: var(--nb-font-subheading); }
+    .enrollment-hub .toggle-btn.active { background: var(--nb-black); }
+    .enrollment-hub .stat-val { color: var(--nb-black); font-family: var(--nb-font-heading); }
+    .enrollment-hub .stat-cell:nth-child(1)::before { background: var(--nb-gold); }
+    .enrollment-hub .stat-cell:nth-child(2)::before { background: var(--nb-grayblue); }
+    .enrollment-hub .stat-cell:nth-child(3)::before { background: var(--nb-teal); }
+
+    .activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; }
+    .activity-filters input[type=search] { min-width: 220px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; }
+    .activity-filters select { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; background: #fff; }
+    .activity-day { padding: 10px 18px; color: var(--nb-teal); font: 800 .68rem var(--nb-font-subheading); letter-spacing: .12em; text-transform: uppercase; background: #f4f6f7; border-bottom: 1px solid #e5eaec; }
+    .activity-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 12px 18px; border-bottom: 1px solid #eef1f3; font-size: .86rem; }
+    .activity-icon { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--nb-grayblue); }
+    .activity-icon.k-inquiry { background: var(--nb-gold); outline: 2px solid var(--nb-teal); outline-offset: 1px; }
+    .activity-icon.k-started { background: var(--nb-grayblue); }
+    .activity-icon.k-submitted { background: var(--nb-teal); }
+    .activity-icon.k-admitted { background: var(--nb-gold); }
+    .activity-who { padding: 0; border: 0; background: none; color: var(--nb-black); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+    .activity-who:hover { text-decoration: underline; }
+    .activity-what { color: var(--nb-darkgray); }
+    .activity-meta { margin-top: 2px; color: var(--muted); font-size: .74rem; }
+    .activity-when { color: var(--muted); font-size: .74rem; white-space: nowrap; text-align: right; }
+    .activity-empty { padding: 28px 18px; color: var(--muted); text-align: center; }
+    .activity-note { margin: 10px 2px 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+    .activity-more { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid #e5eaec; background: #fafbfb; color: var(--nb-teal); font-weight: 700; cursor: pointer; }
+    .tab-count { margin-left: 6px; opacity: .7; font-weight: 600; }
+    @media (max-width: 640px) {
+      .container { width: calc(100% - 32px); }
+      .activity-item { grid-template-columns: 16px 1fr; }
+      .activity-when { grid-column: 2; text-align: left; }
+    }
+  </style>
+</head>
+<body class="enrollment-hub">
+  <header class="gs-header">
+    <a class="wordmark" href="../../" target="_top" aria-label="Return to Admissions"><img class="wordmark-logo" src="../../assets/brand-new/gs-logo-horizontal-white.png" alt="Gateway Seminary"></a>
+    <div class="header-divider"></div>
+    <span class="header-title">Enrollment Hub</span>
+    <div class="header-spacer"></div>
+  </header>
+
+  <div id="loading" class="loading">Waiting for data from Slate…</div>
+  <main id="app" class="container" hidden>
+    <div class="page-intro">
+      <h1 class="intro-heading">Enrollment Hub</h1>
+      <p class="intro-subtitle">Master's inquiries and applications in the Enrollment Specialist Record Set, newest first. Everyone listed here opens.</p>
+    </div>
+
+    <div class="stat-bar">
+      <div class="stat-cell"><div id="sum-inq" class="stat-val">0</div><div class="stat-lbl">New inquiries today</div></div>
+      <div class="stat-cell"><div id="sum-app" class="stat-val">0</div><div class="stat-lbl">New apps today</div></div>
+      <div class="stat-cell"><div id="sum-adm" class="stat-val">0</div><div class="stat-lbl">New admitted apps</div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="ctrl-label">Activity</span>
+        <div class="toggle-group" role="group" aria-label="Activity log">
+          <button id="tab-inq" class="toggle-btn active" type="button">Inquiries<span id="count-inq" class="tab-count"></span></button>
+          <button id="tab-app" class="toggle-btn" type="button">Apps<span id="count-app" class="tab-count"></span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="activity-filters">
+      <input id="search" type="search" placeholder="Find a name…" autocomplete="off" aria-label="Find a name">
+      <select id="app-filter" aria-label="App activity type" hidden>
+        <option value="">All app activity</option>
+        <option value="started">Started</option>
+        <option value="submitted">Submitted</option>
+        <option value="admitted">Admitted</option>
+      </select>
+    </div>
+
+    <div class="panel"><div id="log"></div></div>
+    <p id="note" class="activity-note"></p>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+  var dashboard = 'enrollment-hub';
+  var parentOrigin = 'https://enroll.gs.edu';
+  var PAGE = 40;
+  var state = { rows: [], today: '', tab: 'inq', filter: '', q: '', shown: PAGE, updated: null };
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Slate times arrive as "YYYY-MM-DD HH:MM:SS" in Slate's own clock (Eastern).
+  function day(ts) { return String(ts || '').slice(0, 10); }
+  function clock(ts) {
+    var m = /(\d{2}):(\d{2})/.exec(String(ts || '').slice(11));
+    if (!m) return '';
+    var h = Number(m[1]), ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return h + ':' + m[2] + ' ' + ap + ' ET';
+  }
+  function dayLabel(d) {
+    if (d === state.today) return 'Today';
+    var t = new Date(state.today + 'T12:00:00'); t.setDate(t.getDate() - 1);
+    var y = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    if (d === y) return 'Yesterday';
+    var p = new Date(d + 'T12:00:00');
+    return isNaN(p) ? d : p.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function recordUrl(row) { return '/manage/lookup/record?id=' + encodeURIComponent(row.rid); }
+
+  function events() {
+    var out = [];
+    state.rows.forEach(function (r) {
+      if (state.tab === 'inq' && r.k === 'inq') {
+        out.push({ kind: 'inquiry', ts: r.created, row: r, what: 'New inquiry', meta: r.status });
+      } else if (state.tab === 'app' && r.k === 'app') {
+        if (r.created) out.push({ kind: 'started', ts: r.created, row: r, what: 'Started an application', meta: r.status });
+        if (r.submitted) out.push({ kind: 'submitted', ts: r.submitted, row: r, what: 'Submitted the application', meta: r.status });
+        if (r.admitted) out.push({ kind: 'admitted', ts: r.admitted, row: r, what: 'Admitted', meta: r.status });
+      }
+    });
+    var q = state.q.trim().toLowerCase();
+    return out.filter(function (e) {
+      if (state.tab === 'app' && state.filter && e.kind !== state.filter) return false;
+      return !q || String(e.row.name || '').toLowerCase().indexOf(q) !== -1;
+    }).sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+  }
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function renderStats() {
+    var t = state.today;
+    var inq = 0, app = 0, adm = 0;
+    state.rows.forEach(function (r) {
+      if (r.k === 'inq' && day(r.created) === t) inq++;
+      if (r.k === 'app' && day(r.created) === t) app++;
+      if (r.k === 'app' && day(r.admitted) === t) adm++;
+    });
+    $('sum-inq').textContent = inq; $('sum-app').textContent = app; $('sum-adm').textContent = adm;
+    $('count-inq').textContent = '(' + state.rows.filter(function (r) { return r.k === 'inq'; }).length + ')';
+    $('count-app').textContent = '(' + state.rows.filter(function (r) { return r.k === 'app'; }).length + ')';
+  }
+
+  function renderLog() {
+    var host = $('log'); host.textContent = '';
+    var list = events();
+    if (!list.length) { host.appendChild(el('div', 'activity-empty', state.q || state.filter ? 'Nothing matches.' : 'No activity in the last 30 days.')); return; }
+    var lastDay = '';
+    list.slice(0, state.shown).forEach(function (e) {
+      var d = day(e.ts);
+      if (d !== lastDay) { host.appendChild(el('div', 'activity-day', dayLabel(d))); lastDay = d; }
+      var item = el('div', 'activity-item');
+      item.appendChild(el('span', 'activity-icon k-' + e.kind));
+      var body = el('div');
+      var who = el('button', 'activity-who', e.row.name || '(no name)');
+      who.type = 'button';
+      who.addEventListener('click', function () { openRecord(recordUrl(e.row)); });
+      var line = el('div'); line.appendChild(who); line.appendChild(el('span', 'activity-what', ' · ' + e.what));
+      body.appendChild(line);
+      if (e.meta) body.appendChild(el('div', 'activity-meta', e.meta));
+      item.appendChild(body);
+      item.appendChild(el('div', 'activity-when', clock(e.ts)));
+      host.appendChild(item);
+    });
+    if (list.length > state.shown) {
+      var more = el('button', 'activity-more', 'Show ' + Math.min(PAGE, list.length - state.shown) + ' more');
+      more.type = 'button';
+      more.addEventListener('click', function () { state.shown += PAGE; renderLog(); resize(); });
+      host.appendChild(more);
+    }
+  }
+
+  function render() {
+    renderStats(); renderLog();
+    $('tab-inq').classList.toggle('active', state.tab === 'inq');
+    $('tab-app').classList.toggle('active', state.tab === 'app');
+    $('app-filter').hidden = state.tab !== 'app';
+    $('note').textContent = 'Last 30 days of people in your record set (Master\'s only). Times are Eastern. New inquiries show up here once Slate adds them to the record set, so every name opens. ' + (state.updated ? 'Updated ' + state.updated.toLocaleTimeString() + '.' : '');
+    resize();
+  }
+
+  function post(msg) { try { window.parent.postMessage(Object.assign({ dashboard: dashboard }, msg), parentOrigin); } catch (e) {} }
+  function openRecord(url) { post({ type: 'enrollment-dashboard-open-record', url: url }); }
+  function resize() { post({ type: 'enrollment-dashboard-resize', height: document.documentElement.scrollHeight }); }
+
+  $('tab-inq').addEventListener('click', function () { state.tab = 'inq'; state.shown = PAGE; render(); });
+  $('tab-app').addEventListener('click', function () { state.tab = 'app'; state.shown = PAGE; render(); });
+  $('app-filter').addEventListener('change', function (ev) { state.filter = ev.target.value; state.shown = PAGE; renderLog(); resize(); });
+  $('search').addEventListener('input', function (ev) { state.q = ev.target.value; state.shown = PAGE; renderLog(); resize(); });
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== parentOrigin || !event.data || event.data.dashboard !== dashboard) return;
+    if (event.data.type !== 'enrollment-dashboard-data') return;
+    var p = event.data.payload || {};
+    state.rows = Array.isArray(p.rows) ? p.rows : [];
+    state.today = p.today || (state.rows[0] && state.rows[0].today) || '';
+    state.updated = new Date();
+    $('loading').hidden = true; $('app').hidden = false;
+    render();
+  });
+  post({ type: 'enrollment-dashboard-ready' });
+}());
+</script>
+</body>
+</html>
