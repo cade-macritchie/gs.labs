@@ -29,7 +29,10 @@
     .campus-portal .wordmark-logo { height: 24px; width: auto; display: block; }
     .home-link { padding: 0; border: 0; background: none; color: var(--nb-gold); font: 700 .95rem var(--nb-font-subheading); letter-spacing: .02em; cursor: pointer; }
     .home-link:hover { color: #f0cf6e; }
-    .scope-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .campus-portal .gs-header { flex-wrap: nowrap; }
+    .scope-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .hdr-ctls { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; margin-left: auto; }
+    @media (max-width: 900px) { .campus-portal .gs-header { flex-wrap: wrap; } }
     .scope-chip { padding: 4px 10px; border: 1px solid rgba(211,164,34,.55); border-radius: 99px; background: rgba(255,255,255,.06); color: #fff; font: 700 .66rem var(--nb-font-subheading); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
     .hdr-ctl { display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.66); font: 700 .64rem var(--nb-font-subheading); letter-spacing: .1em; text-transform: uppercase; }
     .hdr-ctl select { padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: var(--nb-radius); background: rgba(255,255,255,.08); color: #fff; font: 600 .82rem var(--nb-font-body); letter-spacing: 0; text-transform: none; }
@@ -146,9 +149,10 @@
     <div class="header-divider"></div>
     <button id="homeLink" class="home-link" type="button">Directors Portal</button>
     <div id="scopes" class="scope-chips" aria-label="Your campuses and programs"></div>
-    <div class="header-spacer"></div>
-    <label id="scopeCtl" class="hdr-ctl" hidden>Showing <select id="scope"></select></label>
-    <label class="hdr-ctl">Term <select id="term"></select></label>
+    <div class="hdr-ctls">
+      <label id="scopeCtl" class="hdr-ctl" hidden>Showing <select id="scope"></select></label>
+      <label class="hdr-ctl">Term <select id="term"></select></label>
+    </div>
   </header>
 
   <div id="loading" class="loading">Waiting for data from Slate…</div>
