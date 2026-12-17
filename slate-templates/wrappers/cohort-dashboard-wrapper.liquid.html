@@ -7,9 +7,10 @@
   this wrapper sends when it asks the gateway for the recorded activity.
 
   Homepage tab: Database > Tabs > "Cohort Dashboard" (Scope Homepage, Type
-  Report) shows the report System / Homepage / Cohort Dashboard, whose Static
-  Content part is an iframe of /portal/cohort_dashboard. Slate only offers
-  Express Portals as Portal-type tabs, hence the report.
+  Portal) shows the Express Portal cohort_dashboard_tab, which fetches this
+  portal's page for the data (see cohort-dashboard-tab-express.html). Keep this
+  portal. The old tab was the report System / Homepage / Cohort Dashboard
+  (an iframe of this portal), now unused.
 
   Liquid export: cohort_apps (Application base, D.Min. round). Its Custom SQL
   filter uses @identity (the signed-in Slate user) so each director only gets

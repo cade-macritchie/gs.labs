@@ -1,0 +1,112 @@
+<!--
+  Cohort Dashboard homepage tab (IT-317, 2026-12-07). Express Portal
+  "Cohort Dashboard (Tab)" (key cohort_dashboard_tab, Scope User, Security
+  Type User), view "Home", one Static Content part holding exactly the HTML
+  below. Database > Tabs > "Cohort Dashboard" (Scope Homepage) is Type Portal
+  with this portal.
+
+  Why: the old tab was a report whose Static Content iframed
+  /portal/cohort_dashboard. On the Slate mobile app that nested Slate frame
+  could not set Slate's cookie and showed "This browser does not appear to be
+  configured to accept cookies". An Express Portal tab has no nested Slate
+  frame.
+
+  How it gets data: Express Portal exports can't run the Custom SQL the two
+  queries need, so the data still comes from the custom portal
+  cohort_dashboard (its Liquid queries cohort_apps and cohort_inquiries, keep
+  them). This page fetches /portal/cohort_dashboard (same origin, same
+  signed-in user, so @identity scoping is unchanged), reads the hidden
+  #cohortDashboardData / #cohortInquiryData divs and the gateway key from the
+  response (DOMParser, nothing is executed), then posts the rows to the hosted
+  dashboard iframe exactly as cohort-dashboard-wrapper.liquid.html does. No key
+  snippet is pasted into this portal.
+
+  Keep "{{", "}}", "{%" and "%}" out of this file: Express Portal content is
+  Liquid. The Static Content editor keeps the script as written.
+-->
+<div id="cohortDashboardNote" style="font-family:Arial,sans-serif;font-size:14px;color:#555;padding:12px">Loading the dashboard...</div>
+<iframe id="cohortDashboardFrame" src="https://cade-macritchie.github.io/gs.labs/reports/cohort-dashboard/" title="Cohort Dashboard" referrerpolicy="origin" style="width:100%;height:100vh;min-height:600px;border:0;display:block"></iframe>
+<script>
+(function () {
+  'use strict';
+  var dashboard = 'cohort-dashboard';
+  var frameOrigin = 'https://cade-macritchie.github.io';
+  var dataUrl = '/portal/cohort_dashboard';
+  var activityService = 'https://gs-labs-slate-gateway.gs-labs.workers.dev/api/cohort/activity';
+  var frame = document.getElementById('cohortDashboardFrame');
+  var note = document.getElementById('cohortDashboardNote');
+  var fields = ['app_id','name','email','url','cohort_track','cohort_term','cohort_year','director','director_email','app_status','created','submitted','decision_code','decisions','checklist'];
+  var payload = null;
+  function read(node, key) { var el = node.querySelector('.' + key); return el ? el.textContent.trim() : ''; }
+  function sendData() { if (payload && frame.contentWindow) frame.contentWindow.postMessage({ type: 'enrollment-dashboard-data', dashboard: dashboard, payload: payload }, frameOrigin); }
+  function loadActivity(ids, key) {
+    if (!ids.length) { payload.activity.status = 'ready'; sendData(); return; }
+    var headers = { 'Content-Type': 'application/json' };
+    if (key) headers['X-GS-Key'] = key;
+    fetch(activityService, { method: 'POST', headers: headers, body: JSON.stringify({ apps: ids }) })
+      .then(function (resp) { return resp.ok ? resp.json() : Promise.reject(new Error('HTTP ' + resp.status)); })
+      .then(function (data) { payload.activity = { status: 'ready', events: Array.isArray(data.events) ? data.events : [], trackingSince: data.trackingSince || null, lastRun: data.lastRun || null }; })
+      .catch(function () { payload.activity = { status: 'error', events: [], trackingSince: null, lastRun: null }; })
+      .then(sendData);
+  }
+  function start(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var km = html.match(/GS_GATEWAY_KEY\s*=\s*['"]([^'"]+)['"]/);
+    var apps = Array.from(doc.querySelectorAll('#cohortDashboardData .app')).map(function (node) {
+      var row = {};
+      fields.forEach(function (key) { row[key] = read(node, key); });
+      return row;
+    });
+    var inquiries = Array.from(doc.querySelectorAll('#cohortInquiryData .inq')).map(function (node) {
+      return { ref: read(node, 'ref'), name: read(node, 'name'), url: read(node, 'url'), created: read(node, 'created') };
+    }).filter(function (row) { return /^\d{5,12}$/.test(row.ref); });
+    payload = { apps: apps, inquiries: inquiries, activity: { status: 'loading', events: [], trackingSince: null, lastRun: null } };
+    note.style.display = 'none';
+    sendData();
+    var ids = apps.map(function (app) { return app.app_id; }).filter(function (id) { return /^[0-9a-f-]{36}$/i.test(id); }).concat(inquiries.map(function (row) { return row.ref; }));
+    loadActivity(ids, km ? km[1] : '');
+  }
+  function openRecord(value) {
+    try { var url = new URL(String(value || ''), window.location.origin); if (url.origin === window.location.origin) window.open(url.href, '_blank', 'noopener'); } catch (e) {}
+  }
+  window.addEventListener('message', function (event) {
+    if (event.origin !== frameOrigin || event.source !== frame.contentWindow || !event.data || event.data.dashboard !== dashboard) return;
+    if (event.data.type === 'enrollment-dashboard-ready') sendData();
+    if (event.data.type === 'enrollment-dashboard-resize') frame.style.height = Math.max(600, Math.min(Number(event.data.height) || 600, 20000)) + 'px';
+    if (event.data.type === 'enrollment-dashboard-open-record') openRecord(event.data.url);
+  });
+  frame.addEventListener('load', sendData);
+  // Mobile fallback (2026-12-09). The Slate mobile app doesn't send the session
+  // cookie on this fetch, so Slate answers 503 (cookie check page) and the
+  // dashboard would wait forever. On any failure, hide the frame and offer the
+  // data portal as a top-level page, where the app's session applies.
+  var finished = false;
+  function fallback(reason) {
+    if (finished) return;
+    finished = true;
+    frame.style.display = 'none';
+    note.style.display = 'block';
+    note.textContent = '';
+    var msg = document.createElement('p');
+    msg.style.margin = '0 0 12px';
+    msg.textContent = 'The dashboard could not load inside this tab (' + reason + '). This happens in the Slate mobile app.';
+    var link = document.createElement('a');
+    link.href = dataUrl;
+    link.textContent = 'Open the Cohort Dashboard';
+    link.style.cssText = 'display:inline-block;padding:12px 18px;background:#234048;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold';
+    note.appendChild(msg);
+    note.appendChild(link);
+  }
+  var timer = setTimeout(function () { fallback('timed out'); }, 20000);
+  fetch(dataUrl, { credentials: 'same-origin' })
+    .then(function (resp) { return resp.ok ? resp.text() : Promise.reject(new Error('HTTP ' + resp.status)); })
+    .then(function (html) {
+      if (html.indexOf('cohortDashboardData') === -1) throw new Error('no data in response');
+      if (finished) return;
+      clearTimeout(timer);
+      start(html);
+      finished = true;
+    })
+    .catch(function (err) { clearTimeout(timer); fallback(err.message); });
+}());
+</script>
