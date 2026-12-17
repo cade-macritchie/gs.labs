@@ -20,286 +20,624 @@
       --nb-font-heading:'Tiempos Fine',Georgia,serif; --nb-font-subheading:Montserrat,'Segoe UI',sans-serif; --nb-font-body:'Open Sans',system-ui,sans-serif;
       font-family: var(--nb-font-body);
     }
-    .campus-portal .gs-header { background: linear-gradient(120deg, var(--nb-black), var(--nb-darkgray)); }
-    .campus-portal .wordmark-logo { height: 26px; width: auto; }
-    .campus-portal .header-title { display: inline-flex; align-items: center; gap: 10px; color: var(--nb-gold); font-family: var(--nb-font-subheading); }
-    .campus-portal .page-intro { background: linear-gradient(122deg, var(--nb-black), var(--nb-darkgray)); border-radius: var(--nb-radius); }
-    .campus-portal .page-intro::after { background: var(--nb-gold); }
-    .campus-portal .intro-heading { font-family: var(--nb-font-heading); }
-    .campus-portal .intro-subtitle { color: rgba(255,255,255,.82); }
-    .campus-portal .controls-row, .campus-portal .toggle-group, .campus-portal .panel, .campus-portal .stat-cell { border-radius: var(--nb-radius); }
-    .campus-portal .ctrl-label, .campus-portal .toggle-btn, .campus-portal .stat-lbl { font-family: var(--nb-font-subheading); }
-    .campus-portal .toggle-btn.active { background: var(--nb-black); }
+    /* The page is sized to its content and the Slate tab resizes the frame to match, so
+       html/body must not stretch to the frame's own height (dashboard.css sets 100%). */
+    html, body { min-height: 0; }
+
+    /* ---- top bar: brand, scope indicators, term ---- */
+    .campus-portal .gs-header { flex-wrap: wrap; gap: 12px 18px; min-height: 62px; padding: 11px max(24px, calc((100% - 1800px) / 2)); background: linear-gradient(120deg, var(--nb-black), var(--nb-darkgray)); }
+    .campus-portal .wordmark-logo { height: 24px; width: auto; display: block; }
+    .home-link { padding: 0; border: 0; background: none; color: var(--nb-gold); font: 700 .95rem var(--nb-font-subheading); letter-spacing: .02em; cursor: pointer; }
+    .home-link:hover { color: #f0cf6e; }
+    .scope-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .scope-chip { padding: 4px 10px; border: 1px solid rgba(211,164,34,.55); border-radius: 99px; background: rgba(255,255,255,.06); color: #fff; font: 700 .66rem var(--nb-font-subheading); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+    .hdr-ctl { display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.66); font: 700 .64rem var(--nb-font-subheading); letter-spacing: .1em; text-transform: uppercase; }
+    .hdr-ctl select { padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: var(--nb-radius); background: rgba(255,255,255,.08); color: #fff; font: 600 .82rem var(--nb-font-body); letter-spacing: 0; text-transform: none; }
+    .hdr-ctl select option { color: #111; }
+
+    .campus-portal .container { width: calc(100% - 48px); max-width: 1800px; padding: 26px 0 40px; }
+    @media (max-width: 640px) { .campus-portal .container { width: calc(100% - 32px); } }
+
+    /* ---- metric cards (kept from the first version) ---- */
+    .campus-portal .stat-bar { margin-bottom: 18px; }
+    .campus-portal .stat-cell { border-radius: var(--nb-radius); padding: 17px 20px 16px; }
+    .campus-portal .stat-lbl { font-family: var(--nb-font-subheading); }
     .campus-portal .stat-val { color: var(--nb-black); font-family: var(--nb-font-heading); }
     .campus-portal .stat-cell:nth-child(1)::before { background: var(--nb-gold); }
     .campus-portal .stat-cell:nth-child(2)::before { background: var(--nb-grayblue); }
     .campus-portal .stat-cell:nth-child(3)::before { background: var(--nb-teal); }
     .campus-portal .stat-cell:nth-child(4)::before { background: var(--nb-rust); }
 
-    .scope-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-    .scope-chip { padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.14); color: #fff; font: 700 .72rem var(--nb-font-subheading); letter-spacing: .06em; text-transform: uppercase; }
-    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; }
-    .filters input[type=search] { min-width: 240px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; }
-    .filters select { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; background: #fff; }
-    .filters label.check { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--nb-darkgray); }
-    .filters .spacer { flex: 1; }
-    .btn-csv { padding: 8px 14px; border: 1.5px solid var(--nb-teal); border-radius: var(--nb-radius); background: #fff; color: var(--nb-teal); font: 700 .78rem var(--nb-font-subheading); cursor: pointer; }
+    /* ---- overview: three areas ---- */
+    .areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+    @media (max-width: 1100px) { .areas { grid-template-columns: minmax(0, 1fr); } }
+    .area { --accent: var(--nb-gold); display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--nb-radius); background: #fff; box-shadow: var(--shadow); }
+    .area.courses { --accent: var(--nb-grayblue); }
+    .area.sites { --accent: var(--nb-rust); }
+    .area-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; }
+    .area-title { margin: 0; color: var(--nb-darkgray); font: 700 .72rem var(--nb-font-subheading); letter-spacing: .1em; text-transform: uppercase; }
+    .area-count { margin-top: 4px; color: var(--nb-black); font: 700 1.9rem/1.1 var(--nb-font-heading); }
+    .area-count small { margin-left: 6px; color: var(--muted); font: 600 .78rem var(--nb-font-body); }
+    .area-body { display: grid; gap: 16px; align-content: start; flex: 1; padding: 0 18px 18px; }
+    .btn-open { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid var(--nb-teal); border-radius: var(--nb-radius); background: #fff; color: var(--nb-teal); font: 700 .72rem var(--nb-font-subheading); letter-spacing: .03em; white-space: nowrap; cursor: pointer; }
+    .btn-open:hover, .btn-open:focus-visible { background: var(--nb-teal); color: #fff; }
+    .area-search { display: flex; }
+    .area-search input, .view-search { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; font-size: .86rem; background: #fff; }
+    .area-search input:focus, .view-search:focus { outline: none; border-color: var(--nb-teal); }
+    .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mini > div { padding: 10px 12px; border-radius: var(--nb-radius); background: #f5f7f8; }
+    .mini b { display: block; color: var(--nb-black); font: 700 1.2rem/1.1 var(--nb-font-heading); font-variant-numeric: tabular-nums; }
+    .mini span { display: block; margin-top: 3px; color: var(--muted); font: 700 .62rem/1.3 var(--nb-font-subheading); letter-spacing: .06em; text-transform: uppercase; }
+    .sub-h { margin: 0 0 8px; color: var(--muted); font: 700 .64rem var(--nb-font-subheading); letter-spacing: .1em; text-transform: uppercase; }
+    .bars { display: grid; gap: 4px; }
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; width: 100%; padding: 5px 6px; border: 0; border-radius: var(--nb-radius); background: none; color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+    .bar:hover, .bar:focus-visible { background: #f3f6f7; }
+    .bar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar .track { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 3px; background: #eef1f3; }
+    .bar .fill { height: 100%; border-radius: 3px; background: var(--accent, var(--nb-gold)); }
+    .more-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--nb-teal); font: 700 .74rem var(--nb-font-subheading); cursor: pointer; }
+    .more-link:hover { text-decoration: underline; }
+    .site-list { display: grid; gap: 6px; }
+    .site-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; width: 100%; padding: 10px 12px; border: 1px solid #e5eaec; border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .site-row:hover, .site-row:focus-visible { border-color: var(--nb-teal); background: #f3f8f8; }
+    .site-row .nm { overflow: hidden; font-weight: 700; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
+    .site-row .nm small { margin-left: 6px; color: var(--muted); font-weight: 600; font-size: .72rem; }
+    .site-row .n { color: var(--muted); font-size: .74rem; white-space: nowrap; }
+    .site-row .n b { color: var(--nb-black); font-size: .86rem; }
+    .quiet { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+
+    /* ---- full-screen views ---- */
+    .view-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); background: #fff; color: var(--nb-darkgray); font: 700 .74rem var(--nb-font-subheading); cursor: pointer; }
+    .back:hover, .back:focus-visible { border-color: var(--nb-teal); color: var(--nb-teal); }
+    .view-title { margin: 0; color: var(--nb-black); font: 700 1.7rem/1.15 var(--nb-font-heading); }
+    .view-meta { color: var(--muted); font-size: .86rem; }
+    .view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+    .view-tools .view-search { flex: 1 1 320px; max-width: 520px; }
+    .view-tools .spacer { flex: 1; }
+    .check { display: inline-flex; align-items: center; gap: 6px; color: var(--nb-darkgray); font-size: .84rem; }
+    .btn-csv { padding: 8px 14px; border: 1.5px solid var(--nb-teal); border-radius: var(--nb-radius); background: #fff; color: var(--nb-teal); font: 700 .74rem var(--nb-font-subheading); cursor: pointer; }
     .btn-csv:hover { background: var(--nb-teal); color: #fff; }
-    .tab-count { margin-left: 6px; opacity: .7; font-weight: 600; }
-    .who { padding: 0; border: 0; background: none; color: var(--nb-black); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip { padding: 5px 11px; border: 1.5px solid var(--border); border-radius: 99px; background: #fff; color: var(--nb-darkgray); font: 700 .72rem var(--nb-font-subheading); cursor: pointer; }
+    .chip:hover { border-color: var(--nb-teal); }
+    .chip.active { border-color: var(--nb-black); background: var(--nb-black); color: #fff; }
+    .chip span { margin-left: 4px; opacity: .65; }
+    .campus-portal .panel { border-radius: var(--nb-radius); }
+    .campus-portal .data-table th { background: var(--nb-black); font-family: var(--nb-font-subheading); }
+    .campus-portal .data-table td { padding: 11px 15px; vertical-align: top; }
+    .who { padding: 0; border: 0; background: none; color: var(--nb-black); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
     .who:hover { text-decoration: underline; }
-    .sub { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
-    .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #eef1f3; color: var(--nb-darkgray); font-size: .72rem; font-weight: 700; }
+    .sub { display: block; margin-top: 2px; color: var(--muted); font-size: .74rem; }
+    .pill { display: inline-block; margin: 1px 4px 1px 0; padding: 1px 8px; border-radius: 99px; background: #eef1f3; color: var(--nb-darkgray); font-size: .72rem; font-weight: 700; white-space: nowrap; }
     .pill.dropped { background: #f6e1dc; color: var(--nb-rust); }
     .pill.prog { background: var(--nb-teal); color: #fff; }
-    .roster td { background: #f4f6f7; font-size: .82rem; padding: 8px 15px 8px 32px; }
+    .roster td { padding: 7px 15px 7px 34px !important; background: #f4f6f7; font-size: .8rem; }
+    .caret { display: inline-block; width: 14px; color: var(--muted); }
     .empty { padding: 28px 18px; color: var(--muted); text-align: center; }
-    .note { margin: 10px 2px 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
     .more { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid #e5eaec; background: #fafbfb; color: var(--nb-teal); font-weight: 700; cursor: pointer; }
-    /* Use the screen: the shared .container caps at 1180px, which looks small on a wide monitor. */
-    .campus-portal .container { width: calc(100% - 48px); max-width: 1800px; }
-    @media (max-width: 640px) { .campus-portal .container { width: calc(100% - 32px); } }
+    .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .site-card { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--border); border-top: 3px solid var(--nb-rust); border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow); }
+    .site-card:hover, .site-card:focus-visible { border-color: var(--nb-teal); border-top-color: var(--nb-rust); }
+    .site-card h3 { margin: 0; color: var(--nb-black); font: 700 1.1rem var(--nb-font-heading); }
+    .site-card h3 small { margin-left: 6px; color: var(--muted); font: 600 .72rem var(--nb-font-body); }
+    .site-card .nums { display: flex; gap: 18px; color: var(--muted); font-size: .74rem; }
+    .site-card .nums b { display: block; color: var(--nb-black); font: 700 1.15rem var(--nb-font-heading); }
+    .course-blocks { display: grid; gap: 14px; }
+    .course-block .cb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 13px 16px; border-bottom: 1px solid #e5eaec; background: #fafbfb; }
+    .course-block .cb-head strong { color: var(--nb-black); font-size: .95rem; }
+    .course-block .cb-head .cb-meta { color: var(--muted); font-size: .8rem; }
+    .course-block .cb-head .cb-count { margin-left: auto; color: var(--nb-darkgray); font-weight: 700; font-size: .8rem; }
+    /* Same column widths in every course block, and a light header so the blocks don't stack black bars. */
+    .course-block .data-table { table-layout: fixed; }
+    .course-block .data-table th { padding: 8px 15px; background: #f1f3f4; color: var(--muted); }
+    .course-block .data-table th:nth-child(1) { width: 34%; }
+    .course-block .data-table th:nth-child(2) { width: 20%; }
+    .course-block .data-table th:nth-child(3) { width: 14%; }
+    .course-block .data-table td { overflow: hidden; text-overflow: ellipsis; }
+    .note { margin: 14px 2px 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
   </style>
 </head>
 <body class="campus-portal">
+<div id="shell">
   <header class="gs-header">
     <a class="wordmark" href="../../" target="_top" aria-label="Return to Admissions"><img class="wordmark-logo" src="../../assets/brand-new/gs-logo-horizontal-white.png" alt="Gateway Seminary"></a>
     <div class="header-divider"></div>
-    <span class="header-title">Directors Portal</span>
+    <button id="homeLink" class="home-link" type="button">Directors Portal</button>
+    <div id="scopes" class="scope-chips" aria-label="Your campuses and programs"></div>
     <div class="header-spacer"></div>
+    <label id="scopeCtl" class="hdr-ctl" hidden>Showing <select id="scope"></select></label>
+    <label class="hdr-ctl">Term <select id="term"></select></label>
   </header>
 
   <div id="loading" class="loading">Waiting for data from Slate…</div>
   <main id="app" class="container" hidden>
-    <div class="page-intro">
-      <h1 id="title" class="intro-heading">Directors Portal</h1>
-      <p id="subtitle" class="intro-subtitle"></p>
-      <div id="scopes" class="scope-chips"></div>
-    </div>
-
-    <div class="stat-bar">
-      <div class="stat-cell"><div id="sum-students" class="stat-val">0</div><div class="stat-lbl">Students</div></div>
-      <div class="stat-cell"><div id="sum-courses" class="stat-val">0</div><div class="stat-lbl">Course sections</div></div>
-      <div class="stat-cell"><div id="sum-regs" class="stat-val">0</div><div class="stat-lbl">Registrations</div></div>
-      <div class="stat-cell"><div id="sum-sites" class="stat-val">0</div><div class="stat-lbl">Teaching sites</div></div>
-    </div>
-
-    <div class="controls-row">
-      <div class="control-group">
-        <span class="ctrl-label">View</span>
-        <div class="toggle-group" role="group" aria-label="View">
-          <button id="tab-students" class="toggle-btn active" type="button">Students<span id="count-students" class="tab-count"></span></button>
-          <button id="tab-courses" class="toggle-btn" type="button">Courses<span id="count-courses" class="tab-count"></span></button>
-          <button id="tab-sites" class="toggle-btn" type="button">Teaching sites<span id="count-sites" class="tab-count"></span></button>
-        </div>
+    <section id="home" aria-label="Overview">
+      <div class="stat-bar">
+        <div class="stat-cell"><div id="sum-students" class="stat-val">0</div><div class="stat-lbl">Students</div></div>
+        <div class="stat-cell"><div id="sum-courses" class="stat-val">0</div><div class="stat-lbl">Course sections</div></div>
+        <div class="stat-cell"><div id="sum-regs" class="stat-val">0</div><div class="stat-lbl">Registrations</div></div>
+        <div class="stat-cell"><div id="sum-sites" class="stat-val">0</div><div class="stat-lbl">Teaching sites</div></div>
       </div>
-    </div>
+      <div class="areas">
+        <article class="area students">
+          <div class="area-head">
+            <div><h2 class="area-title">Students</h2><div id="a-students-count" class="area-count">0</div></div>
+            <button class="btn-open" type="button" data-go="students">Open full screen ⤢</button>
+          </div>
+          <div class="area-body">
+            <form class="area-search" data-go="students"><input type="search" placeholder="Search students by name, email or SIS ID" aria-label="Search students" autocomplete="off"></form>
+            <div id="a-students-mini" class="mini"></div>
+            <div><p class="sub-h">By program</p><div id="a-students-bars" class="bars"></div></div>
+          </div>
+        </article>
+        <article class="area courses">
+          <div class="area-head">
+            <div><h2 class="area-title">Courses</h2><div id="a-courses-count" class="area-count">0</div></div>
+            <button class="btn-open" type="button" data-go="courses">Open full screen ⤢</button>
+          </div>
+          <div class="area-body">
+            <form class="area-search" data-go="courses"><input type="search" placeholder="Search courses by code, title or instructor" aria-label="Search courses" autocomplete="off"></form>
+            <div id="a-courses-mini" class="mini"></div>
+            <div><p class="sub-h">By division</p><div id="a-courses-bars" class="bars"></div></div>
+          </div>
+        </article>
+        <article class="area sites">
+          <div class="area-head">
+            <div><h2 class="area-title">Teaching sites</h2><div id="a-sites-count" class="area-count">0</div></div>
+            <button class="btn-open" type="button" data-go="sites">Open full screen ⤢</button>
+          </div>
+          <div class="area-body">
+            <div id="a-sites-mini" class="mini"></div>
+            <div><p class="sub-h">Open a site to see its courses and students</p><div id="a-sites-list" class="site-list"></div></div>
+          </div>
+        </article>
+      </div>
+    </section>
 
-    <div class="filters">
-      <input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search">
-      <select id="term" aria-label="Term"></select>
-      <select id="scope" aria-label="Campus or program" hidden></select>
-      <label class="check"><input id="dropped" type="checkbox"> Show dropped</label>
-      <span class="spacer"></span>
-      <button id="csv" class="btn-csv" type="button">Download CSV</button>
-    </div>
-
-    <div class="panel"><div id="table"></div></div>
+    <section id="view" hidden></section>
     <p id="note" class="note"></p>
   </main>
+</div>
 
 <script>
 (function () {
   'use strict';
   var dashboard = 'campus-portal';
   var parentOrigin = 'https://enroll.gs.edu';
-  var PAGE = 50;
+  var PAGE = 100;
   var PROGRAMS = { MB: 'Mandarin Bilingual', KB: 'Korean Bilingual', EB: 'Spanish Bilingual' };
   var CAMPUSES = { AZC: 'Arizona Campus', BAC: 'Bay Area Campus', PNWC: 'Pacific Northwest Campus', RMC: 'Rocky Mountain Campus', ONT: 'Ontario Campus' };
-  var state = { regs: [], scopes: [], tab: 'students', q: '', term: '', scope: '', dropped: false, shown: PAGE, open: {}, updated: null };
+  var NO_PROGRAM = 'Not recorded';
+  var state = { regs: [], scopes: [], term: '', scope: '', dropped: false, q: '', filter: '', shown: PAGE, open: {}, updated: null, route: { view: 'home' }, keep: false, exportRows: [], exportName: '' };
   var $ = function (id) { return document.getElementById(id); };
-  var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
 
+  // ---------- labels ----------
   function scopeName(s) { return s.type === 'program' ? (PROGRAMS[s.code] || s.code) : (CAMPUSES[s.code] || s.code); }
   function termLabel(code) {
     var m = /^(\d{2})(\d{2})(FA|SP|SU|WI)$/i.exec(String(code || ''));
     if (!m) return code || '';
     return ({ FA: 'Fall', SP: 'Spring', SU: 'Summer', WI: 'Winter' })[m[3].toUpperCase()] + ' 20' + m[1] + '-' + m[2];
   }
+  function progLabel(v) { return v || NO_PROGRAM; }
+  // Course division (J1 INSTITUT_DIV_CDE). Only the bilingual codes have names here; the rest show as codes.
+  function divKey(c) { return c.div || '-'; }
+  function divLabel(code) { return PROGRAMS[code] || (code && code !== '-' ? 'Division ' + code : 'No division'); }
+  function siteLabel(code, name) { return name ? name : code; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+  // ---------- data ----------
   function isDropped(r) { return String(r.reg).toUpperCase() === 'D'; }
   function studentKey(r) { return r.ref || r.sis || r.rid || r.name; }
   function sectionKey(r) { return r.section_key || (r.term + '|' + r.course + '|' + r.section); }
 
-  // Rows after the term / scope / dropped filters (search is applied per view).
-  function base() {
-    return state.regs.filter(function (r) {
-      if (!state.dropped && isDropped(r)) return false;
-      if (state.term && r.term !== state.term) return false;
-      if (state.scope && r.scope !== state.scope) return false;
-      return true;
+  // Registrations after the term / scope filters. Someone who holds two scopes (a campus and a
+  // program) can receive the same registration twice, once per scope: keep it once.
+  function base(withDropped) {
+    var seen = {}, out = [];
+    state.regs.forEach(function (r) {
+      if (!withDropped && isDropped(r)) return;
+      if (state.term && r.term !== state.term) return;
+      if (state.scope && r.scope !== state.scope) return;
+      var k = studentKey(r) + '|' + sectionKey(r);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(r);
     });
+    return out;
+  }
+  function students(rows) {
+    var map = {}, list = [];
+    rows.forEach(function (r) {
+      var k = studentKey(r);
+      if (!map[k]) { map[k] = { key: k, name: r.name, email: r.email, status: r.status, rid: r.rid, sis: r.sis, prog: progLabel(r.prog), regs: [] }; list.push(map[k]); }
+      map[k].regs.push(r);
+    });
+    return list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  }
+  function courses(rows) {
+    var map = {}, list = [];
+    rows.forEach(function (r) {
+      var k = sectionKey(r);
+      if (!map[k]) { map[k] = { key: k, course: r.course, title: r.title, section: r.section, term: r.term, instr: r.instr, site: r.site, sname: r.sname, div: r.div, credits: r.credits, regs: [] }; list.push(map[k]); }
+      map[k].regs.push(r);
+    });
+    list.forEach(function (c) { c.enrolled = c.regs.filter(function (r) { return !isDropped(r); }).length; });
+    return list.sort(function (a, b) { return String(a.course).localeCompare(String(b.course)) || String(a.section).localeCompare(String(b.section)); });
+  }
+  function sites(rows) {
+    var map = {}, list = [];
+    rows.forEach(function (r) {
+      if (!r.site) return;
+      if (!map[r.site]) { map[r.site] = { code: r.site, name: r.sname, students: {}, secs: {}, regs: [] }; list.push(map[r.site]); }
+      var m = map[r.site]; m.students[studentKey(r)] = 1; m.secs[sectionKey(r)] = 1; m.regs.push(r);
+      if (!m.name && r.sname) m.name = r.sname;
+    });
+    list.forEach(function (s) { s.nStudents = Object.keys(s.students).length; s.nSections = Object.keys(s.secs).length; });
+    return list.sort(function (a, b) { return b.nStudents - a.nStudents || String(siteLabel(a.code, a.name)).localeCompare(String(siteLabel(b.code, b.name))); });
+  }
+  function tally(items, keyFn) {
+    var map = {};
+    items.forEach(function (it) { var k = keyFn(it); map[k] = (map[k] || 0) + 1; });
+    return Object.keys(map).map(function (k) { return { key: k, n: map[k] }; })
+      .sort(function (a, b) { return b.n - a.n || a.key.localeCompare(b.key); });
   }
   function hit(q, parts) { return !q || parts.join(' ').toLowerCase().indexOf(q) !== -1; }
 
-  function studentRows() {
-    var q = state.q.trim().toLowerCase(), map = {}, order = [];
-    base().forEach(function (r) {
-      var k = studentKey(r);
-      if (!map[k]) { map[k] = { key: k, name: r.name, email: r.email, status: r.status, rid: r.rid, sis: r.sis, regs: [] }; order.push(k); }
-      map[k].regs.push(r);
-    });
-    return order.map(function (k) { return map[k]; }).filter(function (s) {
-      return hit(q, [s.name, s.email, s.sis, s.regs.map(function (r) { return r.course + ' ' + r.title; }).join(' ')]);
-    }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
-  }
-  function courseRows() {
-    var q = state.q.trim().toLowerCase(), map = {}, order = [];
-    base().forEach(function (r) {
-      var k = sectionKey(r);
-      if (!map[k]) { map[k] = { key: k, course: r.course, title: r.title, section: r.section, term: r.term, instr: r.instr, site: r.site, div: r.div, credits: r.credits, regs: [] }; order.push(k); }
-      map[k].regs.push(r);
-    });
-    return order.map(function (k) { return map[k]; }).filter(function (c) {
-      return hit(q, [c.course, c.title, c.instr, c.site, c.regs.map(function (r) { return r.name; }).join(' ')]);
-    }).sort(function (a, b) { return (b.term + a.course).localeCompare(a.term + b.course); });
-  }
-  function siteRows() {
-    var q = state.q.trim().toLowerCase(), map = {}, order = [];
-    base().forEach(function (r) {
-      if (!r.site) return;
-      if (!map[r.site]) { map[r.site] = { code: r.site, name: r.sname, students: {}, secs: {}, regs: 0 }; order.push(r.site); }
-      var m = map[r.site]; m.students[studentKey(r)] = 1; m.secs[sectionKey(r)] = 1; m.regs++;
-      if (!m.name && r.sname) m.name = r.sname;
-    });
-    return order.map(function (k) {
-      var m = map[k];
-      return { code: m.code, name: m.name, students: Object.keys(m.students).length, sections: Object.keys(m.secs).length, regs: m.regs };
-    }).filter(function (s) { return hit(q, [s.code, s.name]); })
-      .sort(function (a, b) { return String(a.name || a.code).localeCompare(String(b.name || b.code)); });
-  }
-
-  function th(tr, labels) { labels.forEach(function (l) { tr.appendChild(el('th', null, l)); }); }
+  // ---------- small builders ----------
   function openRecord(rid) { if (rid) post({ type: 'enrollment-dashboard-open-record', url: '/manage/lookup/record?id=' + encodeURIComponent(rid) }); }
-  function whoButton(name, rid) { var b = el('button', 'who', name || '(no name)'); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); openRecord(rid); }); return b; }
+  function whoButton(name, rid) {
+    var b = el('button', 'who', name || '(no name)'); b.type = 'button'; b.title = 'Open the record in Slate';
+    b.addEventListener('click', function (e) { e.stopPropagation(); openRecord(rid); });
+    return b;
+  }
   function coursePills(regs) {
     var box = el('span');
-    regs.forEach(function (r, i) {
-      if (i) box.appendChild(document.createTextNode(', '));
-      box.appendChild(el('span', isDropped(r) ? 'pill dropped' : 'pill', r.course + (isDropped(r) ? ' (dropped)' : '')));
-    });
+    regs.forEach(function (r) { box.appendChild(el('span', isDropped(r) ? 'pill dropped' : 'pill', r.course + (isDropped(r) ? ' (dropped)' : ''))); });
     return box;
   }
-
-  function renderTable() {
-    var host = $('table'); host.textContent = '';
-    var list = state.tab === 'students' ? studentRows() : state.tab === 'courses' ? courseRows() : siteRows();
-    $('count-' + state.tab).textContent = '(' + list.length + ')';
-    if (!list.length) { host.appendChild(el('div', 'empty', state.q ? 'Nothing matches.' : 'Nothing to show for these filters.')); return; }
-    var table = el('table', 'data-table'), thead = el('thead'), hr = el('tr'), tbody = el('tbody');
-    if (state.tab === 'students') th(hr, ['Student', 'Status', 'Courses']);
-    if (state.tab === 'courses') th(hr, ['Course', 'Term', 'Instructor', 'Site', 'Enrolled']);
-    if (state.tab === 'sites') th(hr, ['Teaching site', 'Course sections', 'Students', 'Registrations']);
-    thead.appendChild(hr); table.appendChild(thead); table.appendChild(tbody);
-
-    list.slice(0, state.shown).forEach(function (row) {
-      var tr = el('tr');
-      if (state.tab === 'students') {
-        var c1 = el('td'); c1.appendChild(whoButton(row.name, row.rid));
-        if (row.email) c1.appendChild(el('span', 'sub', row.email));
-        tr.appendChild(c1); tr.appendChild(el('td', null, row.status));
-        var c3 = el('td'); c3.appendChild(coursePills(row.regs)); tr.appendChild(c3);
-        tbody.appendChild(tr);
-      } else if (state.tab === 'courses') {
-        tr.className = 'clickable';
-        var enrolled = row.regs.filter(function (r) { return !isDropped(r); }).length;
-        var cc = el('td'); cc.appendChild(el('strong', null, row.course));
-        cc.appendChild(el('span', 'sub', row.title));
-        if (PROGRAMS[row.div]) { cc.appendChild(el('span', 'pill prog', PROGRAMS[row.div])); }
-        tr.appendChild(cc);
-        tr.appendChild(el('td', null, termLabel(row.term))); tr.appendChild(el('td', null, row.instr));
-        tr.appendChild(el('td', null, row.site)); tr.appendChild(el('td', null, String(enrolled)));
-        tr.addEventListener('click', function () { state.open[row.key] = !state.open[row.key]; renderTable(); resize(); });
-        tbody.appendChild(tr);
-        if (state.open[row.key]) {
-          row.regs.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (r) {
-            var rr = el('tr', 'roster'), cell = el('td'); cell.colSpan = 5;
-            cell.appendChild(whoButton(r.name, r.rid));
-            cell.appendChild(document.createTextNode(r.email ? '  ·  ' + r.email : ''));
-            if (isDropped(r)) { cell.appendChild(document.createTextNode('  ')); cell.appendChild(el('span', 'pill dropped', 'dropped')); }
-            rr.appendChild(cell); tbody.appendChild(rr);
-          });
-        }
-      } else {
-        tr.appendChild(el('td', null, (row.name || row.code) + (row.name && row.code ? ' (' + row.code + ')' : '')));
-        tr.appendChild(el('td', null, String(row.sections))); tr.appendChild(el('td', null, String(row.students)));
-        tr.appendChild(el('td', null, String(row.regs)));
-        tbody.appendChild(tr);
-      }
+  function mini(host, items) {
+    host.textContent = '';
+    items.forEach(function (it) { var d = el('div'); add(d, el('b', null, String(it[0])), el('span', null, it[1])); host.appendChild(d); });
+  }
+  function bars(host, rows, total, onPick, limit) {
+    host.textContent = '';
+    if (!rows.length) { host.appendChild(el('p', 'quiet', 'Nothing for this term.')); return; }
+    var max = rows[0].n || 1, shown = rows.slice(0, limit || rows.length);
+    shown.forEach(function (row) {
+      var b = el('button', 'bar'); b.type = 'button'; b.title = row.n + ' of ' + total;
+      var track = el('span', 'track'), fill = el('span', 'fill'); fill.style.width = Math.max(2, Math.round(row.n / max * 100)) + '%';
+      track.appendChild(fill);
+      add(b, el('span', 'lbl', row.label || row.key), el('span', 'num', String(row.n)), track);
+      b.addEventListener('click', function () { onPick(row.key); });
+      host.appendChild(b);
     });
-    host.appendChild(table);
-    if (list.length > state.shown) {
-      var more = el('button', 'more', 'Show ' + Math.min(PAGE, list.length - state.shown) + ' more');
-      more.type = 'button'; more.addEventListener('click', function () { state.shown += PAGE; renderTable(); resize(); });
-      host.appendChild(more);
+    if (rows.length > shown.length) {
+      var rest = rows.slice(shown.length).reduce(function (s, r) { return s + r.n; }, 0);
+      var m = el('button', 'more-link', '+ ' + plural(rows.length - shown.length, 'more') + ' (' + rest + ')'); m.type = 'button';
+      m.addEventListener('click', function () { onPick(''); });
+      host.appendChild(m);
     }
   }
-
-  function renderStats() {
-    var rows = base(), students = {}, secs = {};
-    rows.forEach(function (r) { students[studentKey(r)] = 1; secs[sectionKey(r)] = 1; });
-    $('sum-students').textContent = Object.keys(students).length;
-    $('sum-courses').textContent = Object.keys(secs).length;
-    $('sum-regs').textContent = rows.length;
-    var sites = {}; rows.forEach(function (r) { if (r.site) sites[r.site] = 1; });
-    var siteCount = Object.keys(sites).length;
-    $('sum-sites').textContent = siteCount;
-    $('count-students').textContent = '(' + Object.keys(students).length + ')';
-    $('count-courses').textContent = '(' + Object.keys(secs).length + ')';
-    $('count-sites').textContent = '(' + siteCount + ')';
+  function siteRow(s) {
+    var b = el('button', 'site-row'); b.type = 'button';
+    var nm = el('span', 'nm', siteLabel(s.code, s.name)); if (s.name) nm.appendChild(el('small', null, s.code));
+    var n1 = el('span', 'n'); add(n1, el('b', null, String(s.nSections)), document.createTextNode(s.nSections === 1 ? ' section' : ' sections'));
+    var n2 = el('span', 'n'); add(n2, el('b', null, String(s.nStudents)), document.createTextNode(s.nStudents === 1 ? ' student' : ' students'));
+    add(b, nm, n1, n2);
+    b.addEventListener('click', function () { go('site/' + encodeURIComponent(s.code)); });
+    return b;
   }
 
+  // ---------- overview ----------
+  function renderHome() {
+    var rows = base(false), S = students(rows), C = courses(rows), T = sites(rows);
+    $('sum-students').textContent = S.length;
+    $('sum-courses').textContent = C.length;
+    $('sum-regs').textContent = rows.length;
+    $('sum-sites').textContent = T.length;
+
+    // Students: course load + program breakdown.
+    $('a-students-count').textContent = S.length;
+    var one = 0, two = 0, more = 0;
+    S.forEach(function (s) { var n = s.regs.length; if (n === 1) one++; else if (n === 2) two++; else more++; });
+    mini($('a-students-mini'), [[one, 'Taking 1 course'], [two, 'Taking 2'], [more, 'Taking 3 or more']]);
+    var byProg = tally(S, function (s) { return s.prog; });
+    bars($('a-students-bars'), byProg, S.length, function (k) { go('students', { filter: k }); }, 8);
+
+    // Courses: size + division breakdown.
+    $('a-courses-count').textContent = C.length;
+    var enrolled = C.map(function (c) { return c.enrolled; });
+    var avg = enrolled.length ? (enrolled.reduce(function (s, n) { return s + n; }, 0) / enrolled.length) : 0;
+    var atSites = C.filter(function (c) { return c.site; }).length;
+    var small = enrolled.filter(function (n) { return n < 5; }).length;
+    mini($('a-courses-mini'), [[avg ? avg.toFixed(1) : 0, 'Avg students per section'], [enrolled.length ? Math.max.apply(null, enrolled) : 0, 'Largest section'], [small, 'Under 5 students']]);
+    var byDiv = tally(C, divKey).map(function (r) { r.label = divLabel(r.key); return r; });
+    bars($('a-courses-bars'), byDiv, C.length, function (k) { go('courses', { filter: k }); }, 8);
+
+    // Teaching sites: the sites themselves, each opening its detail.
+    $('a-sites-count').textContent = T.length;
+    var siteStudents = {}; rows.forEach(function (r) { if (r.site) siteStudents[studentKey(r)] = 1; });
+    var noSite = C.length - atSites;
+    mini($('a-sites-mini'), [[Object.keys(siteStudents).length, 'Students at sites'], [atSites, 'Sections at sites'], [noSite, 'Sections not at a site']]);
+    var list = $('a-sites-list'); list.textContent = '';
+    if (!T.length) list.appendChild(el('p', 'quiet', 'No teaching-site courses this term.'));
+    T.slice(0, 8).forEach(function (s) { list.appendChild(siteRow(s)); });
+    if (T.length > 8) { var all = el('button', 'more-link', 'All ' + T.length + ' sites'); all.type = 'button'; all.addEventListener('click', function () { go('sites'); }); list.appendChild(all); }
+  }
+
+  // ---------- full-screen views ----------
+  function viewShell(title, meta, opts) {
+    var v = $('view'); v.textContent = '';
+    var head = el('div', 'view-head');
+    var back = el('button', 'back', '← Overview'); back.type = 'button';
+    back.addEventListener('click', function () { go(opts && opts.backTo ? opts.backTo : ''); });
+    if (opts && opts.backLabel) back.textContent = '← ' + opts.backLabel;
+    add(head, back, el('h1', 'view-title', title), meta ? el('span', 'view-meta', meta) : null);
+    v.appendChild(head);
+    var tools = el('div', 'view-tools');
+    var search = el('input', 'view-search'); search.type = 'search'; search.placeholder = (opts && opts.placeholder) || 'Search…'; search.value = state.q; search.autocomplete = 'off'; search.setAttribute('aria-label', 'Search');
+    search.addEventListener('input', function () { state.q = search.value; state.shown = PAGE; renderResults(); });
+    tools.appendChild(search);
+    if (!opts || opts.dropped !== false) {
+      var lab = el('label', 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = state.dropped;
+      cb.addEventListener('change', function () { state.dropped = cb.checked; state.shown = PAGE; renderView(); });
+      add(lab, cb, document.createTextNode('Show dropped')); tools.appendChild(lab);
+    }
+    tools.appendChild(el('span', 'spacer'));
+    var csv = el('button', 'btn-csv', 'Download CSV'); csv.type = 'button'; csv.addEventListener('click', downloadCsv);
+    tools.appendChild(csv);
+    v.appendChild(tools);
+    var chips = el('div', 'chips'); chips.id = 'viewChips'; v.appendChild(chips);
+    var results = el('div'); results.id = 'viewResults'; v.appendChild(results);
+    return search;
+  }
+  function chips(items, total) {
+    var host = $('viewChips'); host.textContent = '';
+    if (items.length < 2) { host.hidden = true; return; }
+    host.hidden = false;
+    [{ key: '', label: 'All', n: total }].concat(items).forEach(function (it) {
+      var c = el('button', 'chip' + (state.filter === it.key ? ' active' : ''), it.label || it.key); c.type = 'button';
+      c.appendChild(el('span', null, String(it.n)));
+      c.addEventListener('click', function () { state.filter = it.key; state.shown = PAGE; renderView(); });
+      host.appendChild(c);
+    });
+  }
+  function table(headers) {
+    var t = el('table', 'data-table'), thead = el('thead'), tr = el('tr'), tbody = el('tbody');
+    headers.forEach(function (h) { tr.appendChild(el('th', null, h)); });
+    thead.appendChild(tr); add(t, thead, tbody);
+    return { table: t, body: tbody };
+  }
+  function pager(host, total) {
+    if (total <= state.shown) return;
+    var m = el('button', 'more', 'Show ' + Math.min(PAGE, total - state.shown) + ' more (' + (total - state.shown) + ' left)'); m.type = 'button';
+    m.addEventListener('click', function () { state.shown += PAGE; renderResults(); });
+    host.appendChild(m);
+  }
+  function emptyPanel(host, text) { var p = el('div', 'panel'); p.appendChild(el('div', 'empty', text)); host.appendChild(p); }
+
+  var renderResults = function () {};
+
+  function viewStudents() {
+    var all = students(base(state.dropped));
+    viewShell('Students', plural(all.length, 'student'), { placeholder: 'Search by name, email, SIS ID or course' });
+    chips(tally(all, function (s) { return s.prog; }).map(function (r) { r.label = r.key; return r; }), all.length);
+    renderResults = function () {
+      var q = state.q.trim().toLowerCase(), host = $('viewResults'); host.textContent = '';
+      var list = all.filter(function (s) {
+        if (state.filter && s.prog !== state.filter) return false;
+        return hit(q, [s.name, s.email, s.sis, s.prog, s.regs.map(function (r) { return r.course + ' ' + r.title; }).join(' ')]);
+      });
+      state.exportRows = []; list.forEach(function (s) { state.exportRows = state.exportRows.concat(s.regs); });
+      state.exportName = 'directors-portal-students';
+      if (!list.length) { emptyPanel(host, 'No students match.'); resize(); return; }
+      var t = table(['Student', 'SIS ID', 'Program', 'Status', 'Courses']);
+      list.slice(0, state.shown).forEach(function (s) {
+        var tr = el('tr'), c1 = el('td'); c1.appendChild(whoButton(s.name, s.rid)); if (s.email) c1.appendChild(el('span', 'sub', s.email));
+        var c5 = el('td'); c5.appendChild(coursePills(s.regs));
+        add(tr, c1, el('td', null, s.sis || ''), el('td', null, s.prog), el('td', null, s.status || ''), c5);
+        t.body.appendChild(tr);
+      });
+      var panel = el('div', 'panel'); panel.appendChild(t.table); pager(panel, list.length); host.appendChild(panel);
+      resize();
+    };
+    renderResults();
+  }
+
+  function rosterRows(tbody, regs, cols) {
+    regs.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (r) {
+      var rr = el('tr', 'roster'), cell = el('td'); cell.colSpan = cols;
+      cell.appendChild(whoButton(r.name, r.rid));
+      cell.appendChild(document.createTextNode('  ·  ' + progLabel(r.prog) + (r.email ? '  ·  ' + r.email : '')));
+      if (isDropped(r)) { cell.appendChild(document.createTextNode('  ')); cell.appendChild(el('span', 'pill dropped', 'dropped')); }
+      rr.appendChild(cell); tbody.appendChild(rr);
+    });
+  }
+
+  function viewCourses() {
+    var all = courses(base(state.dropped));
+    viewShell('Courses', plural(all.length, 'section'), { placeholder: 'Search by course, title, instructor, site or student' });
+    chips(tally(all, divKey).map(function (r) { r.label = divLabel(r.key); return r; }), all.length);
+    renderResults = function () {
+      var q = state.q.trim().toLowerCase(), host = $('viewResults'); host.textContent = '';
+      var list = all.filter(function (c) {
+        if (state.filter && divKey(c) !== state.filter) return false;
+        return hit(q, [c.course, c.title, c.instr, c.site, c.sname, c.regs.map(function (r) { return r.name; }).join(' ')]);
+      });
+      state.exportRows = []; list.forEach(function (c) { state.exportRows = state.exportRows.concat(c.regs); });
+      state.exportName = 'directors-portal-courses';
+      if (!list.length) { emptyPanel(host, 'No courses match.'); resize(); return; }
+      var t = table(['Course', 'Section', 'Instructor', 'Teaching site', 'Enrolled']);
+      list.slice(0, state.shown).forEach(function (c) {
+        var tr = el('tr', 'clickable'), cc = el('td');
+        add(cc, el('span', 'caret', state.open[c.key] ? '▾' : '▸'), el('strong', null, c.course));
+        cc.appendChild(el('span', 'sub', c.title || ''));
+        if (PROGRAMS[c.div]) cc.appendChild(el('span', 'pill prog', PROGRAMS[c.div]));
+        add(tr, cc, el('td', null, c.section || ''), el('td', null, c.instr || ''), el('td', null, c.site ? siteLabel(c.site, c.sname) : '—'), el('td', null, String(c.enrolled)));
+        tr.title = 'Show or hide the students';
+        tr.addEventListener('click', function () { state.open[c.key] = !state.open[c.key]; renderResults(); });
+        t.body.appendChild(tr);
+        if (state.open[c.key]) rosterRows(t.body, c.regs, 5);
+      });
+      var panel = el('div', 'panel'); panel.appendChild(t.table); pager(panel, list.length); host.appendChild(panel);
+      resize();
+    };
+    renderResults();
+  }
+
+  function viewSites() {
+    var all = sites(base(state.dropped));
+    viewShell('Teaching sites', plural(all.length, 'site'), { placeholder: 'Search sites' });
+    chips([], 0);
+    renderResults = function () {
+      var q = state.q.trim().toLowerCase(), host = $('viewResults'); host.textContent = '';
+      var list = all.filter(function (s) { return hit(q, [s.code, s.name]); });
+      state.exportRows = []; list.forEach(function (s) { state.exportRows = state.exportRows.concat(s.regs); });
+      state.exportName = 'directors-portal-teaching-sites';
+      if (!list.length) { emptyPanel(host, all.length ? 'No sites match.' : 'No teaching-site courses this term.'); resize(); return; }
+      var grid = el('div', 'site-grid');
+      list.forEach(function (s) {
+        var b = el('button', 'site-card'); b.type = 'button';
+        var h = el('h3', null, siteLabel(s.code, s.name)); if (s.name) h.appendChild(el('small', null, s.code));
+        var nums = el('div', 'nums');
+        [[s.nSections, 'Sections'], [s.nStudents, 'Students'], [s.regs.filter(function (r) { return !isDropped(r); }).length, 'Registrations']].forEach(function (x) {
+          var d = el('div'); add(d, el('b', null, String(x[0])), document.createTextNode(x[1])); nums.appendChild(d);
+        });
+        add(b, h, nums);
+        b.addEventListener('click', function () { go('site/' + encodeURIComponent(s.code)); });
+        grid.appendChild(b);
+      });
+      host.appendChild(grid);
+      resize();
+    };
+    renderResults();
+  }
+
+  function viewSite(code) {
+    var rows = base(state.dropped).filter(function (r) { return r.site === code; });
+    var name = ''; rows.forEach(function (r) { if (!name && r.sname) name = r.sname; });
+    var C = courses(rows), nStudents = students(rows).length;
+    viewShell(siteLabel(code, name) + (name ? ' (' + code + ')' : ''), plural(C.length, 'section') + ' · ' + plural(nStudents, 'student'),
+      { placeholder: 'Search courses or students at this site', backTo: 'sites', backLabel: 'All sites' });
+    chips([], 0);
+    renderResults = function () {
+      var q = state.q.trim().toLowerCase(), host = $('viewResults'); host.textContent = '';
+      var list = C.filter(function (c) { return hit(q, [c.course, c.title, c.instr, c.regs.map(function (r) { return r.name + ' ' + r.email; }).join(' ')]); });
+      state.exportRows = []; list.forEach(function (c) { state.exportRows = state.exportRows.concat(c.regs); });
+      state.exportName = 'directors-portal-site-' + code;
+      if (!list.length) { emptyPanel(host, rows.length ? 'Nothing matches.' : 'No courses at this site for this term.'); resize(); return; }
+      var blocks = el('div', 'course-blocks');
+      list.forEach(function (c) {
+        var p = el('div', 'panel course-block'), head = el('div', 'cb-head');
+        add(head, el('strong', null, c.course + (c.section ? ' · ' + c.section : '')), el('span', null, c.title || ''),
+          el('span', 'cb-meta', [termLabel(c.term), c.instr, c.credits ? c.credits + ' credits' : ''].filter(Boolean).join(' · ')),
+          PROGRAMS[c.div] ? el('span', 'pill prog', PROGRAMS[c.div]) : null,
+          el('span', 'cb-count', plural(c.enrolled, 'student')));
+        p.appendChild(head);
+        var t = table(['Student', 'Program', 'Status', 'Email']);
+        c.regs.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (r) {
+          var tr = el('tr'), c1 = el('td'); c1.appendChild(whoButton(r.name, r.rid));
+          if (isDropped(r)) c1.appendChild(el('span', 'pill dropped', 'dropped'));
+          add(tr, c1, el('td', null, progLabel(r.prog)), el('td', null, r.status || ''), el('td', null, r.email || ''));
+          t.body.appendChild(tr);
+        });
+        p.appendChild(t.table); blocks.appendChild(p);
+      });
+      host.appendChild(blocks);
+      resize();
+    };
+    renderResults();
+  }
+
+  function renderView() {
+    var r = state.route;
+    if (r.view === 'students') viewStudents();
+    else if (r.view === 'courses') viewCourses();
+    else if (r.view === 'sites') viewSites();
+    else if (r.view === 'site') viewSite(r.site);
+  }
+
+  // ---------- routing (#students, #courses, #sites, #site/CODE) ----------
+  function parseRoute() {
+    var h = String(location.hash || '').replace(/^#\/?/, '');
+    if (h === 'students' || h === 'courses' || h === 'sites') return { view: h };
+    var m = /^site\/(.+)$/.exec(h);
+    if (m) { try { return { view: 'site', site: decodeURIComponent(m[1]) }; } catch (e) {} }
+    return { view: 'home' };
+  }
+  function go(hash, opts) {
+    state.q = (opts && opts.q) || ''; state.filter = (opts && opts.filter) || '';
+    state.shown = PAGE; state.open = {}; state.keep = true;
+    var target = hash ? '#' + hash : '#';
+    if ((location.hash || '#') === target) route(); else location.hash = target;
+  }
+  function route() {
+    if (!state.keep) { state.q = ''; state.filter = ''; state.shown = PAGE; state.open = {}; }
+    state.keep = false;
+    state.route = parseRoute();
+    render();
+    post({ type: 'enrollment-dashboard-scroll-top' });
+    if (state.route.view !== 'home') { var s = document.querySelector('#view .view-search'); if (s && state.q) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+  }
+  window.addEventListener('hashchange', route);
+
   function render() {
-    renderStats(); renderTable();
-    ['students', 'courses', 'sites'].forEach(function (t) { $('tab-' + t).classList.toggle('active', state.tab === t); });
-    $('note').textContent = 'Shows only the records Slate lets you see: your campus, or your bilingual program\'s courses. Dropped registrations are hidden unless ticked. ' + (state.updated ? 'Updated ' + state.updated.toLocaleTimeString() + '.' : '');
+    if ($('app').hidden) return;   // no data yet
+    var home = state.route.view === 'home';
+    $('home').hidden = !home; $('view').hidden = home;
+    if (home) renderHome(); else renderView();
+    $('note').textContent = 'Shows only the records Slate lets you see: your campus\'s students, or your bilingual program\'s courses. Counts leave out dropped registrations. Program is the student\'s current degree from Jenzabar. ' +
+      (state.updated ? 'Updated ' + state.updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '');
     resize();
   }
 
+  // ---------- header controls ----------
   function fillSelect(sel, first, items) {
     sel.textContent = '';
-    var o = el('option', null, first); o.value = ''; sel.appendChild(o);
+    if (first != null) { var o = el('option', null, first); o.value = ''; sel.appendChild(o); }
     items.forEach(function (it) { var x = el('option', null, it[1]); x.value = it[0]; sel.appendChild(x); });
   }
+  $('term').addEventListener('change', function (e) { state.term = e.target.value; state.shown = PAGE; state.open = {}; render(); });
+  $('scope').addEventListener('change', function (e) { state.scope = e.target.value; state.shown = PAGE; state.open = {}; render(); });
+  $('homeLink').addEventListener('click', function () { go(''); });
+  Array.prototype.forEach.call(document.querySelectorAll('.btn-open[data-go]'), function (b) {
+    b.addEventListener('click', function () { go(b.getAttribute('data-go')); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('form.area-search'), function (f) {
+    f.addEventListener('submit', function (e) { e.preventDefault(); go(f.getAttribute('data-go'), { q: f.querySelector('input').value }); f.querySelector('input').value = ''; });
+  });
 
+  // ---------- CSV ----------
   function csvCell(v) {
     var s = String(v == null ? '' : v);
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // keep spreadsheet formulas inert
     return '"' + s.replace(/"/g, '""') + '"';
   }
   function downloadCsv() {
-    var head = ['Student', 'SIS ID', 'Email', 'Person status', 'Term', 'Course', 'Title', 'Section', 'Instructor', 'Credits', 'Teaching site', 'Program', 'Registration'];
+    var head = ['Student', 'SIS ID', 'Email', 'Program', 'Person status', 'Term', 'Course', 'Title', 'Section', 'Instructor', 'Credits', 'Teaching site', 'Division', 'Registration'];
     var lines = [head.map(csvCell).join(',')];
-    base().forEach(function (r) {
-      lines.push([r.name, r.sis, r.email, r.status, termLabel(r.term), r.course, r.title, r.section, r.instr, r.credits, r.site, PROGRAMS[r.div] || '', isDropped(r) ? 'Dropped' : 'Enrolled'].map(csvCell).join(','));
+    state.exportRows.forEach(function (r) {
+      lines.push([r.name, r.sis, r.email, progLabel(r.prog), r.status, termLabel(r.term), r.course, r.title, r.section, r.instr, r.credits, siteLabel(r.site, r.sname), r.div ? divLabel(r.div) : '', isDropped(r) ? 'Dropped' : 'Enrolled'].map(csvCell).join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'campus-portal-registrations.csv';
+    a.href = URL.createObjectURL(blob); a.download = (state.exportName || 'directors-portal') + (state.term ? '-' + state.term : '') + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  // ---------- frame messaging ----------
   function post(msg) { try { window.parent.postMessage(Object.assign({ dashboard: dashboard }, msg), parentOrigin); } catch (e) {} }
-  function resize() { post({ type: 'enrollment-dashboard-resize', height: document.documentElement.scrollHeight }); }
-
-  ['students', 'courses', 'sites'].forEach(function (t) {
-    $('tab-' + t).addEventListener('click', function () { state.tab = t; state.shown = PAGE; render(); });
-  });
-  $('search').addEventListener('input', function (e) { state.q = e.target.value; state.shown = PAGE; renderTable(); resize(); });
-  $('term').addEventListener('change', function (e) { state.term = e.target.value; state.shown = PAGE; render(); });
-  $('scope').addEventListener('change', function (e) { state.scope = e.target.value; state.shown = PAGE; render(); });
-  $('dropped').addEventListener('change', function (e) { state.dropped = e.target.checked; state.shown = PAGE; render(); });
-  $('csv').addEventListener('click', downloadCsv);
+  var resizeTimer = null;
+  function resize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { post({ type: 'enrollment-dashboard-resize', height: Math.ceil($('shell').getBoundingClientRect().height) + 4 }); }, 30);
+  }
+  window.addEventListener('resize', resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
   window.addEventListener('message', function (event) {
     if (event.origin !== parentOrigin || !event.data || event.data.dashboard !== dashboard) return;
@@ -307,33 +645,32 @@
     var p = event.data.payload || {};
     if (p.access === false) {
       $('loading').textContent = 'The Directors Portal is for campus directors, their assistants and bilingual program directors. You don\'t have access to it.';
+      resize();
       return;
     }
     state.regs = Array.isArray(p.regs) ? p.regs : [];
     state.scopes = Array.isArray(p.scopes) ? p.scopes : [];
 
-    // Scope header: a person with one scope sees its name; more than one gets a picker.
-    var names = state.scopes.map(scopeName);
-    var campusOnly = state.scopes.length && state.scopes.every(function (s) { return s.type === 'campus'; });
-    var programOnly = state.scopes.length && state.scopes.every(function (s) { return s.type === 'program'; });
-    $('title').textContent = names.length === 1 ? names[0] : 'Directors Portal';
-    $('subtitle').textContent = campusOnly
-      ? 'Students, the courses they are registered for, and the teaching sites for your campus.'
-      : programOnly ? 'Courses and students in your bilingual program, taught across campuses and teaching sites.'
-      : 'Students, courses and teaching sites for your campus and your bilingual program.';
-    var chips = $('scopes'); chips.textContent = '';
-    names.forEach(function (n) { chips.appendChild(el('span', 'scope-chip', n)); });
+    // Scope indicators live in the top bar; more than one scope also gets a "Showing" picker.
+    var chipsHost = $('scopes'); chipsHost.textContent = '';
+    state.scopes.forEach(function (s) { chipsHost.appendChild(el('span', 'scope-chip', scopeName(s))); });
     if (state.scopes.length > 1) {
-      fillSelect($('scope'), 'All of my scopes', state.scopes.map(function (s) { return [s.type + ':' + s.code, scopeName(s)]; }));
-      $('scope').hidden = false;
+      var current = state.scope;
+      fillSelect($('scope'), 'All', state.scopes.map(function (s) { return [s.type + ':' + s.code, scopeName(s)]; }));
+      $('scope').value = current; $('scopeCtl').hidden = false;
     }
     var terms = {}; state.regs.forEach(function (r) { if (r.term) terms[r.term] = 1; });
     var termList = Object.keys(terms).sort().reverse();
     fillSelect($('term'), 'All terms', termList.map(function (t) { return [t, termLabel(t)]; }));
-    if (!state.term && termList.length) { state.term = termList[0]; $('term').value = state.term; }
+    if (!state.term && termList.length) state.term = termList[0];
+    if (state.term && !terms[state.term]) state.term = termList[0] || '';
+    $('term').value = state.term;
 
     state.updated = new Date();
     $('loading').hidden = true; $('app').hidden = false;
+    state.route = parseRoute();
+    // A periodic refresh must not throw away what the person is typing in a view.
+    if (state.route.view !== 'home' && document.activeElement && document.activeElement.classList.contains('view-search')) { renderResults(); return; }
     render();
   });
   post({ type: 'enrollment-dashboard-ready' });

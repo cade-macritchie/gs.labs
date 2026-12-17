@@ -94,7 +94,13 @@ regs as (
     p.[id] as pid, p.[ref], p.[first], p.[last], p.[email], p.[status] as person_status,
     s.term, s.section_key, s.course, s.title, s.section_no, s.instr, s.credits, s.site, s.div,
     e.reg_status,
-    (select top 1 f2.[value] from [field] f2 where f2.[record]=p.[id] and f2.[field]='sis_id') as sis
+    (select top 1 f2.[value] from [field] f2 where f2.[record]=p.[id] and f2.[field]='sis_id') as sis,
+    -- current degree from J1 (person field Degree_Current, a prompt): the same value Queryomatic's
+    -- per_degree_current returns (prompt short code, else its value). In practice the full degree
+    -- name, e.g. "Master of Divinity"; blank for a few students (the page shows "Not recorded")
+    (select top 1 coalesce(lp3.[short], lp3.[value]) from [field] f3
+       join [lookup.prompt] lp3 on lp3.[id]=f3.[prompt]
+     where f3.[record]=p.[id] and f3.[field]='Degree_Current') as prog
   from grants g
   join enr e on 1=1
   join sec s on lower(cast(s.sid as varchar(40)))=e.sec_id
@@ -110,7 +116,7 @@ regs as (
 select 'me' as k, cast(g.scope_type+':'+g.code as varchar(40)) as scope,
   null as rid, null as ref, null as sis, null as name, null as email, null as status, null as term,
   null as section_key, null as course, null as title, null as section, null as instr, null as credits,
-  null as reg, null as site, null as sname, null as div
+  null as reg, null as site, null as sname, null as div, null as prog
 from grants g
 union all
 select 'reg', cast(r.scope_type+':'+r.scope_code as varchar(40)),
@@ -120,5 +126,6 @@ select 'reg', cast(r.scope_type+':'+r.scope_code as varchar(40)),
   cast(r.section_key as varchar(80)), cast(r.course as varchar(40)), cast(r.title as varchar(200)),
   cast(r.section_no as varchar(20)), cast(r.instr as varchar(120)), cast(r.credits as varchar(10)),
   cast(r.reg_status as varchar(10)), cast(r.site as varchar(40)),
-  cast((select top 1 n.name from site_names n where n.code=r.site) as varchar(100)), cast(r.div as varchar(10))
+  cast((select top 1 n.name from site_names n where n.code=r.site) as varchar(100)), cast(r.div as varchar(10)),
+  cast(r.prog as varchar(120))
 from regs r
