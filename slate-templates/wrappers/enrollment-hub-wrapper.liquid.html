@@ -19,7 +19,13 @@
   date). Times are Slate's own clock (Eastern).
 
   Scope: the Custom SQL filters on the record-set population, so everyone sees
-  the same set. Who can open the tab is the homepage tab's Read Permission.
-  No gateway, Worker or key is involved.
+  the same set. Access check inside the SQL (no list to maintain): rows come back
+  only for a signed-in user (@identity) who holds the role Record Access scoped to
+  that population, or Cade's own login. Anyone else gets no rows at all. A user who
+  passes gets one extra row, k = me (name = their name), which tells the tab the
+  check passed even when there is no activity; without it the hosted page shows
+  "for the enrollment specialists". The homepage tab itself has no Read Permission
+  (the Cohort Dashboard tab has none either), so everyone sees the tab but only
+  specialists see data. No gateway, Worker or key is involved.
 -->
 <div id="hubData" style="display:none">{% for r in hub_rows %}<div class="r"><span class="k">{{ r.k }}</span><span class="ref">{{ r.ref }}</span><span class="rid">{{ r.rid }}</span><span class="name">{{ r.name }}</span><span class="status">{{ r.status }}</span><span class="created">{{ r.created }}</span><span class="submitted">{{ r.submitted }}</span><span class="dcode">{{ r.dcode }}</span><span class="dwhen">{{ r.dwhen }}</span><span class="admitted">{{ r.admitted }}</span><span class="today">{{ r.today }}</span></div>{% endfor %}</div>

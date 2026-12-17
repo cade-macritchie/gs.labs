@@ -33,14 +33,17 @@
   function parse(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     if (!doc.getElementById('hubData')) throw new Error('no data in response');
-    var rows = Array.from(doc.querySelectorAll('#hubData .r')).map(function (node) {
+    var all = Array.from(doc.querySelectorAll('#hubData .r')).map(function (node) {
       var row = {};
       fields.forEach(function (key) { row[key] = read(node, key); });
       return row;
-    }).filter(function (row) { return row.k === 'inq' || row.k === 'app'; });
+    });
+    // One k = me row means the query's access check passed for this user.
+    var access = all.some(function (row) { return row.k === 'me'; });
+    var rows = all.filter(function (row) { return row.k === 'inq' || row.k === 'app'; });
     var today = '';
     rows.forEach(function (row) { if (!today && row.today) today = row.today; });
-    return { rows: rows, today: today };
+    return { rows: rows, today: today, access: access };
   }
   function openRecord(value) {
     try { var url = new URL(String(value || ''), window.location.origin); if (url.origin === window.location.origin) window.open(url.href, '_blank', 'noopener'); } catch (e) {}

@@ -218,6 +218,10 @@
     if (event.origin !== parentOrigin || !event.data || event.data.dashboard !== dashboard) return;
     if (event.data.type !== 'enrollment-dashboard-data') return;
     var p = event.data.payload || {};
+    if (p.access === false) {
+      $('loading').textContent = 'The Enrollment Hub is for the enrollment specialists. You don\'t have access to it.';
+      return;
+    }
     state.rows = Array.isArray(p.rows) ? p.rows : [];
     state.today = p.today || (state.rows[0] && state.rows[0].today) || '';
     state.updated = new Date();
