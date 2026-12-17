@@ -269,6 +269,8 @@ The main Slate query and Queryomatic currently share this parameter contract:
 
 Columns added 2026-10-12: `per_first`, `per_last`, `per_preferred`, `per_campus_assigned`, `per_created_date`, `per_city`/`per_region`/`per_country` (primary address), `per_origin_source` (first origin source), `per_academic_interest`, `per_degree_interest`, `per_entry_term`, `per_entry_year`, `per_marital_status`, `app_submitted_date`, `app_decision_date`, `app_url`, `app_degree`, `app_f1`, `app_count`, `app_missing_mats`, `event_titles`, `event_count`, `event_attended_count`, `event_last_date`. All are subquery or one-to-one exports, so it's still one row per person.
 
+`app_degree_code` (added 2026-11-09): a copy of the `app_degree` export (Export / Applications / Degree) with Export Value set to "Export Value", which returns the degree code (MDIV, MTS, DMIN…) instead of the name.
+
 Keep the `SLATE_QUERY_URL`, the frontend `PARAMS` list, and the Worker's generated JSON schema in sync when adding another parameter. Fixed prompt values belong in `options.md`; free-text identity and date parameters are described directly in the Worker prompt.
 
 The Worker reads and refreshes `tools/queryomatic/options.md` in the consolidated `gs.labs` repository. Its GitHub token therefore needs write access to this repository if administrators will use **Refresh from source**.

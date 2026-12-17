@@ -557,30 +557,45 @@ The degree or program a person said they're interested in on an inquiry or RFI. 
 
 ### Context
 
-These values represent application decision stages:
+These values represent application decision stages, as set up in Slate (Database > Decision Codes, confirmed 2026-11-09):
 
 - `AT` - Admit
-- `ATP` - Admitted Provisional
+- `ADP` - Admit - Provisional
+- `AD` - Admit/Decline
+- `AM` - Enroll (Admit/Matric)
+- `DP` - Deposit Pending
 - `DF` - Defer
+- `DFI` - Defer - Incomplete
+- `ADF` - Auto-Defer
+- `ADF2` - Auto-Defer (2nd)
 - `DN` - Deny
+- `WL` - Waitlist
+- `WA` - Waitlist Accept
+- `WD` - Waitlist Decline
+- `WT` - Withdraw
+- `EXP` - Expired
 
-Slate also returns these codes. Their meanings haven't been confirmed against Slate's decision setup, so match them only when the user names the code itself:
-
-- `WT` - probably Waitlist
-- `WD` - probably Withdrawn
-- `ADP` - unconfirmed
+"Admitted" means `AT`; "provisionally admitted" means `ADP`. `WT` is Withdraw and `WD` is Waitlist Decline, not the other way round.
 
 ### Valid Values
 
 <!-- VALUES:app_code START -->
 
 - AT
-- ATP
-- DF
-- DN
-- WT
-- WD
 - ADP
+- AD
+- AM
+- DP
+- DF
+- DFI
+- ADF
+- ADF2
+- DN
+- WL
+- WA
+- WD
+- WT
+- EXP
 
 <!-- VALUES:app_code END -->
 
