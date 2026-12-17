@@ -38,22 +38,38 @@
     .hdr-ctl select { padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: var(--nb-radius); background: rgba(255,255,255,.08); color: #fff; font: 600 .82rem var(--nb-font-body); letter-spacing: 0; text-transform: none; }
     .hdr-ctl select option { color: #111; }
 
-    .campus-portal .container { width: calc(100% - 48px); max-width: 1800px; padding: 26px 0 40px; }
-    @media (max-width: 640px) { .campus-portal .container { width: calc(100% - 32px); } }
+    [hidden] { display: none !important; }
 
-    /* ---- metric cards (kept from the first version) ---- */
-    .campus-portal .stat-bar { margin-bottom: 18px; }
-    .campus-portal .stat-cell { border-radius: var(--nb-radius); padding: 17px 20px 16px; }
-    .campus-portal .stat-lbl { font-family: var(--nb-font-subheading); }
-    .campus-portal .stat-val { color: var(--nb-black); font-family: var(--nb-font-heading); }
-    .campus-portal .stat-cell:nth-child(1)::before { background: var(--nb-gold); }
-    .campus-portal .stat-cell:nth-child(2)::before { background: var(--nb-grayblue); }
-    .campus-portal .stat-cell:nth-child(3)::before { background: var(--nb-teal); }
-    .campus-portal .stat-cell:nth-child(4)::before { background: var(--nb-rust); }
+    /* ---- page layout: sidebar menu + content ---- */
+    .layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; width: calc(100% - 48px); max-width: 1800px; margin: 0 auto; padding: 26px 0 40px; }
+    .sidenav { display: grid; gap: 4px; align-self: start; padding: 8px; border: 1px solid var(--border); border-radius: var(--nb-radius); background: #fff; box-shadow: var(--shadow); }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--nb-radius); color: var(--nb-darkgray); font: 700 .84rem var(--nb-font-subheading); text-decoration: none; }
+    .nav-item svg { width: 17px; height: 17px; flex: none; }
+    .nav-item:hover { background: #f3f6f7; color: var(--nb-black); }
+    .nav-item.active { background: var(--nb-black); color: #fff; }
+    .nav-item.active svg { color: var(--nb-gold); }
+    .content { min-width: 0; }
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: minmax(0, 1fr); width: calc(100% - 32px); gap: 14px; }
+      .sidenav { grid-auto-flow: column; justify-content: start; }
+    }
+    /* Reports: two panels side by side, the sites table across the bottom. */
+    .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .report-grid .wide { grid-column: 1 / -1; }
+    @media (max-width: 1100px) { .report-grid { grid-template-columns: minmax(0, 1fr); } }
+    .report-grid .area-title { font-size: .8rem; }
+    .report-grid .view-meta { margin-top: 4px; font-size: .8rem; }
+
+    /* ---- quick search results inside a Home workspace ---- */
+    .quick { display: grid; gap: 4px; }
+    .quick-row { display: grid; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid #e5eaec; border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .quick-row:hover, .quick-row:focus-visible { border-color: var(--nb-teal); background: #f3f8f8; }
+    .quick-row strong { overflow: hidden; color: var(--nb-black); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+    .quick-row span { overflow: hidden; color: var(--muted); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
 
     /* ---- overview: three areas ---- */
-    .areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-    @media (max-width: 1100px) { .areas { grid-template-columns: minmax(0, 1fr); } }
+    /* auto-fit, so the row closes up when a workspace is hidden for having no records */
+    .areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
     .area { --accent: var(--nb-gold); display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--nb-radius); background: #fff; box-shadow: var(--shadow); }
     .area.courses { --accent: var(--nb-grayblue); }
     .area.sites { --accent: var(--nb-rust); }
@@ -158,53 +174,69 @@
   </header>
 
   <div id="loading" class="loading">Waiting for data from Slate…</div>
-  <main id="app" class="container" hidden>
-    <section id="home" aria-label="Overview">
-      <div class="stat-bar">
-        <div class="stat-cell"><div id="sum-students" class="stat-val">0</div><div class="stat-lbl">Students</div></div>
-        <div class="stat-cell"><div id="sum-courses" class="stat-val">0</div><div class="stat-lbl">Courses</div></div>
-        <div class="stat-cell"><div id="sum-regs" class="stat-val">0</div><div class="stat-lbl">Registrations</div></div>
-        <div class="stat-cell"><div id="sum-sites" class="stat-val">0</div><div class="stat-lbl">Teaching sites</div></div>
-      </div>
-      <div class="areas">
-        <article class="area students">
-          <div class="area-head">
-            <div><h2 class="area-title">Students</h2><div id="a-students-count" class="area-count">0</div></div>
-            <button class="btn-open" type="button" data-go="students">Open full screen ⤢</button>
-          </div>
-          <div class="area-body">
-            <form class="area-search" data-go="students"><input type="search" placeholder="Search students by name, email or SIS ID" aria-label="Search students" autocomplete="off"></form>
-            <div id="a-students-mini" class="mini"></div>
-            <div><p class="sub-h">By program</p><div id="a-students-breakdown" class="breakdown"></div></div>
-          </div>
-        </article>
-        <article class="area courses">
-          <div class="area-head">
-            <div><h2 class="area-title">Courses</h2><div id="a-courses-count" class="area-count">0</div></div>
-            <button class="btn-open" type="button" data-go="courses">Open full screen ⤢</button>
-          </div>
-          <div class="area-body">
-            <form class="area-search" data-go="courses"><input type="search" placeholder="Search courses by code, title or instructor" aria-label="Search courses" autocomplete="off"></form>
-            <div id="a-courses-mini" class="mini"></div>
-            <div><p class="sub-h">By division</p><div id="a-courses-breakdown" class="breakdown"></div></div>
-          </div>
-        </article>
-        <article class="area sites">
-          <div class="area-head">
-            <div><h2 class="area-title">Teaching sites</h2><div id="a-sites-count" class="area-count">0</div></div>
-            <button class="btn-open" type="button" data-go="sites">Open full screen ⤢</button>
-          </div>
-          <div class="area-body">
-            <div id="a-sites-mini" class="mini"></div>
-            <div><p class="sub-h">Open a site to see its courses and students</p><div id="a-sites-list" class="site-list"></div></div>
-          </div>
-        </article>
-      </div>
-    </section>
+  <div id="app" class="layout" hidden>
+    <nav class="sidenav" aria-label="Directors Portal">
+      <a class="nav-item" href="#" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Home</a>
+      <a class="nav-item" href="#reports" data-nav="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Reports</a>
+    </nav>
+    <main class="content">
+      <section id="home" aria-label="Home">
+        <div class="areas">
+          <article class="area students">
+            <div class="area-head">
+              <div><h2 class="area-title">Students</h2><div id="a-students-count" class="area-count">0</div></div>
+              <button class="btn-open" type="button" data-go="students">Open full screen ⤢</button>
+            </div>
+            <div class="area-body">
+              <form class="area-search" data-go="students"><input type="search" placeholder="Search students by name, email or SIS ID" aria-label="Search students" autocomplete="off"></form>
+              <div id="q-students" class="quick" aria-live="polite" hidden></div>
+            </div>
+          </article>
+          <article class="area courses">
+            <div class="area-head">
+              <div><h2 class="area-title">Courses</h2><div id="a-courses-count" class="area-count">0</div></div>
+              <button class="btn-open" type="button" data-go="courses">Open full screen ⤢</button>
+            </div>
+            <div class="area-body">
+              <form class="area-search" data-go="courses"><input type="search" placeholder="Search courses by code, title or instructor" aria-label="Search courses" autocomplete="off"></form>
+              <div id="q-courses" class="quick" aria-live="polite" hidden></div>
+            </div>
+          </article>
+          <article class="area sites">
+            <div class="area-head">
+              <div><h2 class="area-title">Teaching sites</h2><div id="a-sites-count" class="area-count">0</div></div>
+              <button class="btn-open" type="button" data-go="sites">Open full screen ⤢</button>
+            </div>
+            <div class="area-body">
+              <div id="a-sites-list" class="site-list"></div>
+            </div>
+          </article>
+        </div>
+        <div id="homeEmpty" class="panel" hidden><div class="empty">No registrations for this term.</div></div>
+      </section>
 
-    <section id="view" hidden></section>
-    <p id="note" class="note"></p>
-  </main>
+      <section id="reports" aria-label="Reports" hidden>
+        <div class="view-head"><h1 class="view-title">Reports</h1><span class="view-meta">Click any count to open the matching list.</span></div>
+        <div class="report-grid">
+          <article class="area students">
+            <div class="area-head"><div><h2 class="area-title">Students by program</h2><div id="r-students-count" class="view-meta"></div></div></div>
+            <div class="area-body"><div id="a-students-mini" class="mini"></div><div id="a-students-breakdown" class="breakdown"></div></div>
+          </article>
+          <article class="area courses">
+            <div class="area-head"><div><h2 class="area-title">Courses by division</h2><div id="r-courses-count" class="view-meta"></div></div></div>
+            <div class="area-body"><div id="a-courses-mini" class="mini"></div><div id="a-courses-breakdown" class="breakdown"></div></div>
+          </article>
+          <article class="area sites wide">
+            <div class="area-head"><div><h2 class="area-title">Teaching sites</h2><div id="r-sites-count" class="view-meta"></div></div></div>
+            <div class="area-body"><div id="a-sites-mini" class="mini"></div><div id="r-sites-table"></div></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="view" hidden></section>
+      <p id="note" class="note"></p>
+    </main>
+  </div>
 </div>
 
 <script>
@@ -363,16 +395,62 @@
     return b;
   }
 
-  // ---------- overview ----------
+  // ---------- home: the three workspaces ----------
   function renderHome() {
     var rows = base(false), S = students(rows), C = courses(rows), T = sites(rows);
-    $('sum-students').textContent = S.length;
-    $('sum-courses').textContent = C.length;
-    $('sum-regs').textContent = rows.length;
-    $('sum-sites').textContent = T.length;
+    // Each workspace carries its own count; one with nothing in it is hidden.
+    [['students', S.length], ['courses', C.length], ['sites', T.length]].forEach(function (a) {
+      $('a-' + a[0] + '-count').textContent = a[1];
+      document.querySelector('#home .area.' + a[0]).hidden = !a[1];
+    });
+    $('homeEmpty').hidden = !!(S.length || C.length || T.length);
+    quickSearch('students'); quickSearch('courses');
+    var list = $('a-sites-list'); list.textContent = '';
+    T.slice(0, 8).forEach(function (s) { list.appendChild(siteRow(s)); });
+    if (T.length > 8) { var all = el('button', 'more-link', 'All ' + T.length + ' sites'); all.type = 'button'; all.addEventListener('click', function () { go('sites'); }); list.appendChild(all); }
+  }
+
+  // Search inside a Home workspace: the first few matches in compact form under the box.
+  // A match opens the full screen on that record; "See all" opens it on the whole search.
+  var QUICK = 6;
+  function quickSearch(kind) {
+    var host = $('q-' + kind), raw = document.querySelector('form.area-search[data-go="' + kind + '"] input').value;
+    var q = raw.trim().toLowerCase();
+    host.textContent = ''; host.hidden = !q;
+    if (!q) { resize(); return; }
+    var rows = base(false), list, item;
+    if (kind === 'students') {
+      list = students(rows).filter(function (s) { return hit(q, [s.name, s.email, s.sis, s.prog]); });
+      item = function (s) {
+        return { title: s.name || '(no name)', sub: [s.prog, plural(s.regs.length, 'course')].join(' · '), pick: function () { go('students', { q: s.name || s.email || '' }); } };
+      };
+    } else {
+      list = courses(rows).filter(function (c) { return hit(q, [c.course, c.title, c.instr, c.site, c.sname]); });
+      item = function (c) {
+        return { title: courseCode(c) + (c.title ? '  ' + c.title : ''), sub: [c.instr, where(c), plural(c.enrolled, 'student')].filter(Boolean).join(' · '), pick: function () { go('courses', { q: c.course, open: c.key }); } };
+      };
+    }
+    if (!list.length) { host.appendChild(el('p', 'quiet', 'No matches.')); resize(); return; }
+    list.slice(0, QUICK).forEach(function (rec) {
+      var it = item(rec), b = el('button', 'quick-row'); b.type = 'button';
+      add(b, el('strong', null, it.title), el('span', null, it.sub));
+      b.addEventListener('click', it.pick);
+      host.appendChild(b);
+    });
+    if (list.length > QUICK) {
+      var all = el('button', 'more-link', 'See all ' + list.length + ' matches'); all.type = 'button';
+      all.addEventListener('click', function () { go(kind, { q: raw }); });
+      host.appendChild(all);
+    }
+    resize();
+  }
+
+  // ---------- reports: the counts and breakdowns ----------
+  function renderReports() {
+    var rows = base(false), S = students(rows), C = courses(rows), T = sites(rows);
 
     // Students: course load + program breakdown.
-    $('a-students-count').textContent = S.length;
+    $('r-students-count').textContent = plural(S.length, 'student') + ' · ' + plural(rows.length, 'registration');
     var one = 0, two = 0, more = 0;
     S.forEach(function (s) { var n = s.regs.length; if (n === 1) one++; else if (n === 2) two++; else more++; });
     mini($('a-students-mini'), [[one, 'Taking 1 course'], [two, 'Taking 2'], [more, 'Taking 3 or more']]);
@@ -380,7 +458,7 @@
     breakdown($('a-students-breakdown'), programGroups(byProg), function (k) { go('students', { filter: k }); });
 
     // Courses: size + division breakdown.
-    $('a-courses-count').textContent = C.length;
+    $('r-courses-count').textContent = plural(C.length, 'course');
     var enrolled = C.map(function (c) { return c.enrolled; });
     var avg = enrolled.length ? (enrolled.reduce(function (s, n) { return s + n; }, 0) / enrolled.length) : 0;
     var atSites = C.filter(function (c) { return c.site; }).length;
@@ -393,21 +471,29 @@
       { title: 'Other divisions', items: byDiv.filter(function (r) { return !PROGRAMS[r.key]; }).map(function (r) { return { key: r.key, label: r.label.replace(/^Division /, ''), full: r.label, n: r.n }; }) }
     ], function (k) { go('courses', { filter: k }); });
 
-    // Teaching sites: the sites themselves, each opening its detail.
-    $('a-sites-count').textContent = T.length;
+    // Teaching sites: one row per site, each opening its courses and students.
+    $('r-sites-count').textContent = plural(T.length, 'site');
     var siteStudents = {}; rows.forEach(function (r) { if (r.site) siteStudents[studentKey(r)] = 1; });
     mini($('a-sites-mini'), [[Object.keys(siteStudents).length, 'Students at sites'], [atSites, 'Courses at sites']]);
-    var list = $('a-sites-list'); list.textContent = '';
-    if (!T.length) list.appendChild(el('p', 'quiet', 'No teaching-site courses this term.'));
-    T.slice(0, 8).forEach(function (s) { list.appendChild(siteRow(s)); });
-    if (T.length > 8) { var all = el('button', 'more-link', 'All ' + T.length + ' sites'); all.type = 'button'; all.addEventListener('click', function () { go('sites'); }); list.appendChild(all); }
+    var host = $('r-sites-table'); host.textContent = '';
+    if (!T.length) { host.appendChild(el('p', 'quiet', 'No teaching-site courses this term.')); return; }
+    var t = table(['Teaching site', 'Courses', 'Students', 'Registrations']);
+    T.forEach(function (s) {
+      var tr = el('tr', 'clickable'), c1 = el('td'); c1.appendChild(el('strong', null, siteLabel(s.code, s.name)));
+      if (s.name) c1.appendChild(el('span', 'sub', s.code));
+      add(tr, c1, el('td', null, String(s.nSections)), el('td', null, String(s.nStudents)), el('td', null, String(s.regs.length)));
+      tr.title = 'Open this site';
+      tr.addEventListener('click', function () { go('site/' + encodeURIComponent(s.code)); });
+      t.body.appendChild(tr);
+    });
+    var panel = el('div', 'panel'); panel.appendChild(t.table); host.appendChild(panel);
   }
 
   // ---------- full-screen views ----------
   function viewShell(title, meta, opts) {
     var v = $('view'); v.textContent = '';
     var head = el('div', 'view-head');
-    var back = el('button', 'back', '← Overview'); back.type = 'button';
+    var back = el('button', 'back', '← Home'); back.type = 'button';
     back.addEventListener('click', function () { go(opts && opts.backTo ? opts.backTo : ''); });
     if (opts && opts.backLabel) back.textContent = '← ' + opts.backLabel;
     add(head, back, el('h1', 'view-title', title), meta ? el('span', 'view-meta', meta) : null);
@@ -598,7 +684,7 @@
   // ---------- routing (#students, #courses, #sites, #site/CODE) ----------
   function parseRoute() {
     var h = String(location.hash || '').replace(/^#\/?/, '');
-    if (h === 'students' || h === 'courses' || h === 'sites') return { view: h };
+    if (h === 'students' || h === 'courses' || h === 'sites' || h === 'reports') return { view: h };
     var m = /^site\/(.+)$/.exec(h);
     if (m) { try { return { view: 'site', site: decodeURIComponent(m[1]) }; } catch (e) {} }
     return { view: 'home' };
@@ -606,6 +692,7 @@
   function go(hash, opts) {
     state.q = (opts && opts.q) || ''; state.filter = (opts && opts.filter) || '';
     state.shown = PAGE; state.open = {}; state.keep = true;
+    if (opts && opts.open) state.open[opts.open] = true;   // a course picked from a quick search opens with its students showing
     var target = hash ? '#' + hash : '#';
     if ((location.hash || '#') === target) route(); else location.hash = target;
   }
@@ -621,9 +708,15 @@
 
   function render() {
     if ($('app').hidden) return;   // no data yet
-    var home = state.route.view === 'home';
-    $('home').hidden = !home; $('view').hidden = home;
-    if (home) renderHome(); else renderView();
+    var v = state.route.view;
+    $('home').hidden = v !== 'home'; $('reports').hidden = v !== 'reports'; $('view').hidden = v === 'home' || v === 'reports';
+    // The full-screen views belong to Home in the sidebar.
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (a) {
+      var on = a.getAttribute('data-nav') === (v === 'reports' ? 'reports' : 'home');
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (v === 'home') renderHome(); else if (v === 'reports') renderReports(); else renderView();
     $('note').textContent = 'Shows only the records Slate lets you see: your campus\'s students, or your bilingual program\'s courses. Counts leave out dropped registrations. Program is the student\'s current degree from Jenzabar. ' +
       (state.updated ? 'Updated ' + state.updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '');
     resize();
@@ -642,7 +735,9 @@
     b.addEventListener('click', function () { go(b.getAttribute('data-go')); });
   });
   Array.prototype.forEach.call(document.querySelectorAll('form.area-search'), function (f) {
-    f.addEventListener('submit', function (e) { e.preventDefault(); go(f.getAttribute('data-go'), { q: f.querySelector('input').value }); f.querySelector('input').value = ''; });
+    var kind = f.getAttribute('data-go'), input = f.querySelector('input');
+    f.addEventListener('submit', function (e) { e.preventDefault(); go(kind, { q: input.value }); });
+    input.addEventListener('input', function () { quickSearch(kind); });
   });
 
   // ---------- CSV ----------
