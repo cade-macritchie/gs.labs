@@ -72,13 +72,15 @@
     .mini b { display: block; color: var(--nb-black); font: 700 1.2rem/1.1 var(--nb-font-heading); font-variant-numeric: tabular-nums; }
     .mini span { display: block; margin-top: 3px; color: var(--muted); font: 700 .62rem/1.3 var(--nb-font-subheading); letter-spacing: .06em; text-transform: uppercase; }
     .sub-h { margin: 0 0 8px; color: var(--muted); font: 700 .64rem var(--nb-font-subheading); letter-spacing: .1em; text-transform: uppercase; }
-    .bars { display: grid; gap: 4px; }
-    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; width: 100%; padding: 5px 6px; border: 0; border-radius: var(--nb-radius); background: none; color: var(--ink); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
-    .bar:hover, .bar:focus-visible { background: #f3f6f7; }
-    .bar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bar .num { font-weight: 700; font-variant-numeric: tabular-nums; }
-    .bar .track { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 3px; background: #eef1f3; }
-    .bar .fill { height: 100%; border-radius: 3px; background: var(--accent, var(--nb-gold)); }
+    /* ---- breakdowns: groups of count tiles ---- */
+    .breakdown { display: grid; gap: 14px; }
+    .bd-head { display: flex; justify-content: space-between; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid #e5eaec; color: var(--nb-darkgray); font: 700 .68rem var(--nb-font-subheading); letter-spacing: .06em; text-transform: uppercase; }
+    .bd-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+    .tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid #e5eaec; border-left: 3px solid var(--accent, var(--nb-gold)); border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .tile:hover, .tile:focus-visible { border-color: var(--nb-teal); border-left-color: var(--accent, var(--nb-gold)); background: #f3f8f8; }
+    .tile b { color: var(--nb-black); font: 700 1.15rem/1 var(--nb-font-heading); font-variant-numeric: tabular-nums; }
+    .tile span { display: -webkit-box; overflow: hidden; color: var(--nb-darkgray); font-size: .74rem; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .more-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--nb-teal); font: 700 .74rem var(--nb-font-subheading); cursor: pointer; }
     .more-link:hover { text-decoration: underline; }
     .site-list { display: grid; gap: 6px; }
@@ -173,7 +175,7 @@
           <div class="area-body">
             <form class="area-search" data-go="students"><input type="search" placeholder="Search students by name, email or SIS ID" aria-label="Search students" autocomplete="off"></form>
             <div id="a-students-mini" class="mini"></div>
-            <div><p class="sub-h">By program</p><div id="a-students-bars" class="bars"></div></div>
+            <div><p class="sub-h">By program</p><div id="a-students-breakdown" class="breakdown"></div></div>
           </div>
         </article>
         <article class="area courses">
@@ -184,7 +186,7 @@
           <div class="area-body">
             <form class="area-search" data-go="courses"><input type="search" placeholder="Search courses by code, title or instructor" aria-label="Search courses" autocomplete="off"></form>
             <div id="a-courses-mini" class="mini"></div>
-            <div><p class="sub-h">By division</p><div id="a-courses-bars" class="bars"></div></div>
+            <div><p class="sub-h">By division</p><div id="a-courses-breakdown" class="breakdown"></div></div>
           </div>
         </article>
         <article class="area sites">
@@ -310,24 +312,46 @@
     host.textContent = '';
     items.forEach(function (it) { var d = el('div'); add(d, el('b', null, String(it[0])), el('span', null, it[1])); host.appendChild(d); });
   }
-  function bars(host, rows, total, onPick, limit) {
+  // Breakdown as groups of count tiles. groups: [{ title, items: [{ key, label, full, n }] }];
+  // a group with no title shows its tiles alone. Clicking a tile opens the full view filtered to it.
+  function breakdown(host, groups, onPick) {
     host.textContent = '';
-    if (!rows.length) { host.appendChild(el('p', 'quiet', 'Nothing for this term.')); return; }
-    var max = rows[0].n || 1, shown = rows.slice(0, limit || rows.length);
-    shown.forEach(function (row) {
-      var b = el('button', 'bar'); b.type = 'button'; b.title = row.n + ' of ' + total;
-      var track = el('span', 'track'), fill = el('span', 'fill'); fill.style.width = Math.max(2, Math.round(row.n / max * 100)) + '%';
-      track.appendChild(fill);
-      add(b, el('span', 'lbl', row.label || row.key), el('span', 'num', String(row.n)), track);
-      b.addEventListener('click', function () { onPick(row.key); });
-      host.appendChild(b);
+    groups = groups.filter(function (g) { return g.items.length; });
+    if (!groups.length) { host.appendChild(el('p', 'quiet', 'Nothing for this term.')); return; }
+    groups.forEach(function (g) {
+      var box = el('div', 'bd-group');
+      if (g.title) {
+        var h = el('p', 'bd-head', g.title);
+        h.appendChild(el('span', null, String(g.items.reduce(function (s, it) { return s + it.n; }, 0))));
+        box.appendChild(h);
+      }
+      var grid = el('div', 'tiles');
+      g.items.forEach(function (it) {
+        var b = el('button', 'tile'); b.type = 'button'; b.title = (it.full || it.label) + ': ' + it.n;
+        add(b, el('b', null, String(it.n)), el('span', null, it.label));
+        b.addEventListener('click', function () { onPick(it.key); });
+        grid.appendChild(b);
+      });
+      box.appendChild(grid); host.appendChild(box);
     });
-    if (rows.length > shown.length) {
-      var rest = rows.slice(shown.length).reduce(function (s, r) { return s + r.n; }, 0);
-      var m = el('button', 'more-link', '+ ' + plural(rows.length - shown.length, 'more') + ' (' + rest + ')'); m.type = 'button';
-      m.addEventListener('click', function () { onPick(''); });
-      host.appendChild(m);
-    }
+  }
+  // Programs come through as full degree names; group them by level and drop the
+  // repeated "Master of" / "Diploma in" so each tile reads short.
+  var LEVELS = [
+    { title: 'Master\'s', test: /^Master(?:'s)?\s+(?:of|in)\s+/i },
+    { title: 'Doctoral', test: /^Doctor\s+of\s+/i },
+    { title: 'Diplomas', test: /^Diploma\s+(?:in|of)\s+/i },
+    { title: 'Certificates', test: /\s*Certificate(?:\s+(?:in|of)\s+)?/i }
+  ];
+  function programGroups(rows) {
+    var groups = LEVELS.map(function (l) { return { title: l.title, items: [] }; }).concat([{ title: 'Other', items: [] }]);
+    rows.forEach(function (r) {
+      var i = -1;
+      if (r.key !== NO_PROGRAM) LEVELS.some(function (l, j) { if (l.test.test(r.key)) { i = j; return true; } return false; });
+      var label = i >= 0 ? r.key.replace(LEVELS[i].test, ' ').replace(/\s+-\s+/, ' – ').trim() : r.key;
+      groups[i >= 0 ? i : groups.length - 1].items.push({ key: r.key, label: label || r.key, full: r.key, n: r.n });
+    });
+    return groups;
   }
   function siteRow(s) {
     var b = el('button', 'site-row'); b.type = 'button';
@@ -353,7 +377,7 @@
     S.forEach(function (s) { var n = s.regs.length; if (n === 1) one++; else if (n === 2) two++; else more++; });
     mini($('a-students-mini'), [[one, 'Taking 1 course'], [two, 'Taking 2'], [more, 'Taking 3 or more']]);
     var byProg = tally(S, function (s) { return s.prog; });
-    bars($('a-students-bars'), byProg, S.length, function (k) { go('students', { filter: k }); }, 8);
+    breakdown($('a-students-breakdown'), programGroups(byProg), function (k) { go('students', { filter: k }); });
 
     // Courses: size + division breakdown.
     $('a-courses-count').textContent = C.length;
@@ -363,7 +387,11 @@
     var small = enrolled.filter(function (n) { return n < 5; }).length;
     mini($('a-courses-mini'), [[avg ? avg.toFixed(1) : 0, 'Avg students per course'], [enrolled.length ? Math.max.apply(null, enrolled) : 0, 'Largest course'], [small, 'Under 5 students']]);
     var byDiv = tally(C, divKey).map(function (r) { r.label = divLabel(r.key); return r; });
-    bars($('a-courses-bars'), byDiv, C.length, function (k) { go('courses', { filter: k }); }, 8);
+    // Bilingual divisions first (they have names), then the rest by code.
+    breakdown($('a-courses-breakdown'), [
+      { title: 'Bilingual programs', items: byDiv.filter(function (r) { return PROGRAMS[r.key]; }).map(function (r) { return { key: r.key, label: r.label, n: r.n }; }) },
+      { title: 'Other divisions', items: byDiv.filter(function (r) { return !PROGRAMS[r.key]; }).map(function (r) { return { key: r.key, label: r.label.replace(/^Division /, ''), full: r.label, n: r.n }; }) }
+    ], function (k) { go('courses', { filter: k }); });
 
     // Teaching sites: the sites themselves, each opening its detail.
     $('a-sites-count').textContent = T.length;
