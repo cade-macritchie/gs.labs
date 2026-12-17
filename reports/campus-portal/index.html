@@ -67,7 +67,7 @@
     .area-search { display: flex; }
     .area-search input, .view-search { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: var(--nb-radius); font: inherit; font-size: .86rem; background: #fff; }
     .area-search input:focus, .view-search:focus { outline: none; border-color: var(--nb-teal); }
-    .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mini { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
     .mini > div { padding: 10px 12px; border-radius: var(--nb-radius); background: #f5f7f8; }
     .mini b { display: block; color: var(--nb-black); font: 700 1.2rem/1.1 var(--nb-font-heading); font-variant-numeric: tabular-nums; }
     .mini span { display: block; margin-top: 3px; color: var(--muted); font: 700 .62rem/1.3 var(--nb-font-subheading); letter-spacing: .06em; text-transform: uppercase; }
@@ -160,7 +160,7 @@
     <section id="home" aria-label="Overview">
       <div class="stat-bar">
         <div class="stat-cell"><div id="sum-students" class="stat-val">0</div><div class="stat-lbl">Students</div></div>
-        <div class="stat-cell"><div id="sum-courses" class="stat-val">0</div><div class="stat-lbl">Course sections</div></div>
+        <div class="stat-cell"><div id="sum-courses" class="stat-val">0</div><div class="stat-lbl">Courses</div></div>
         <div class="stat-cell"><div id="sum-regs" class="stat-val">0</div><div class="stat-lbl">Registrations</div></div>
         <div class="stat-cell"><div id="sum-sites" class="stat-val">0</div><div class="stat-lbl">Teaching sites</div></div>
       </div>
@@ -231,6 +231,10 @@
   function divKey(c) { return c.div || '-'; }
   function divLabel(code) { return PROGRAMS[code] || (code && code !== '-' ? 'Division ' + code : 'No division'); }
   function siteLabel(code, name) { return name ? name : code; }
+  // A course with no teaching site is taught on the main campus.
+  function where(r) { return r.site ? siteLabel(r.site, r.sname) : 'Main campus'; }
+  // Jenzabar splits one course into numbered sections; the number tells two offerings of the same course apart.
+  function courseCode(r) { return r.course + (r.section ? ' · ' + r.section : ''); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
   // ---------- data ----------
@@ -328,7 +332,7 @@
   function siteRow(s) {
     var b = el('button', 'site-row'); b.type = 'button';
     var nm = el('span', 'nm', siteLabel(s.code, s.name)); if (s.name) nm.appendChild(el('small', null, s.code));
-    var n1 = el('span', 'n'); add(n1, el('b', null, String(s.nSections)), document.createTextNode(s.nSections === 1 ? ' section' : ' sections'));
+    var n1 = el('span', 'n'); add(n1, el('b', null, String(s.nSections)), document.createTextNode(s.nSections === 1 ? ' course' : ' courses'));
     var n2 = el('span', 'n'); add(n2, el('b', null, String(s.nStudents)), document.createTextNode(s.nStudents === 1 ? ' student' : ' students'));
     add(b, nm, n1, n2);
     b.addEventListener('click', function () { go('site/' + encodeURIComponent(s.code)); });
@@ -357,15 +361,14 @@
     var avg = enrolled.length ? (enrolled.reduce(function (s, n) { return s + n; }, 0) / enrolled.length) : 0;
     var atSites = C.filter(function (c) { return c.site; }).length;
     var small = enrolled.filter(function (n) { return n < 5; }).length;
-    mini($('a-courses-mini'), [[avg ? avg.toFixed(1) : 0, 'Avg students per section'], [enrolled.length ? Math.max.apply(null, enrolled) : 0, 'Largest section'], [small, 'Under 5 students']]);
+    mini($('a-courses-mini'), [[avg ? avg.toFixed(1) : 0, 'Avg students per course'], [enrolled.length ? Math.max.apply(null, enrolled) : 0, 'Largest course'], [small, 'Under 5 students']]);
     var byDiv = tally(C, divKey).map(function (r) { r.label = divLabel(r.key); return r; });
     bars($('a-courses-bars'), byDiv, C.length, function (k) { go('courses', { filter: k }); }, 8);
 
     // Teaching sites: the sites themselves, each opening its detail.
     $('a-sites-count').textContent = T.length;
     var siteStudents = {}; rows.forEach(function (r) { if (r.site) siteStudents[studentKey(r)] = 1; });
-    var noSite = C.length - atSites;
-    mini($('a-sites-mini'), [[Object.keys(siteStudents).length, 'Students at sites'], [atSites, 'Sections at sites'], [noSite, 'Sections not at a site']]);
+    mini($('a-sites-mini'), [[Object.keys(siteStudents).length, 'Students at sites'], [atSites, 'Courses at sites']]);
     var list = $('a-sites-list'); list.textContent = '';
     if (!T.length) list.appendChild(el('p', 'quiet', 'No teaching-site courses this term.'));
     T.slice(0, 8).forEach(function (s) { list.appendChild(siteRow(s)); });
@@ -463,7 +466,7 @@
 
   function viewCourses() {
     var all = courses(base(state.dropped));
-    viewShell('Courses', plural(all.length, 'section'), { placeholder: 'Search by course, title, instructor, site or student' });
+    viewShell('Courses', plural(all.length, 'course'), { placeholder: 'Search by course, title, instructor, site or student' });
     chips(tally(all, divKey).map(function (r) { r.label = divLabel(r.key); return r; }), all.length);
     renderResults = function () {
       var q = state.q.trim().toLowerCase(), host = $('viewResults'); host.textContent = '';
@@ -474,17 +477,17 @@
       state.exportRows = []; list.forEach(function (c) { state.exportRows = state.exportRows.concat(c.regs); });
       state.exportName = 'directors-portal-courses';
       if (!list.length) { emptyPanel(host, 'No courses match.'); resize(); return; }
-      var t = table(['Course', 'Section', 'Instructor', 'Teaching site', 'Enrolled']);
+      var t = table(['Course', 'Instructor', 'Where', 'Enrolled']);
       list.slice(0, state.shown).forEach(function (c) {
         var tr = el('tr', 'clickable'), cc = el('td');
-        add(cc, el('span', 'caret', state.open[c.key] ? '▾' : '▸'), el('strong', null, c.course));
+        add(cc, el('span', 'caret', state.open[c.key] ? '▾' : '▸'), el('strong', null, courseCode(c)));
         cc.appendChild(el('span', 'sub', c.title || ''));
         if (PROGRAMS[c.div]) cc.appendChild(el('span', 'pill prog', PROGRAMS[c.div]));
-        add(tr, cc, el('td', null, c.section || ''), el('td', null, c.instr || ''), el('td', null, c.site ? siteLabel(c.site, c.sname) : '—'), el('td', null, String(c.enrolled)));
+        add(tr, cc, el('td', null, c.instr || ''), el('td', null, where(c)), el('td', null, String(c.enrolled)));
         tr.title = 'Show or hide the students';
         tr.addEventListener('click', function () { state.open[c.key] = !state.open[c.key]; renderResults(); });
         t.body.appendChild(tr);
-        if (state.open[c.key]) rosterRows(t.body, c.regs, 5);
+        if (state.open[c.key]) rosterRows(t.body, c.regs, 4);
       });
       var panel = el('div', 'panel'); panel.appendChild(t.table); pager(panel, list.length); host.appendChild(panel);
       resize();
@@ -507,7 +510,7 @@
         var b = el('button', 'site-card'); b.type = 'button';
         var h = el('h3', null, siteLabel(s.code, s.name)); if (s.name) h.appendChild(el('small', null, s.code));
         var nums = el('div', 'nums');
-        [[s.nSections, 'Sections'], [s.nStudents, 'Students'], [s.regs.filter(function (r) { return !isDropped(r); }).length, 'Registrations']].forEach(function (x) {
+        [[s.nSections, 'Courses'], [s.nStudents, 'Students'], [s.regs.filter(function (r) { return !isDropped(r); }).length, 'Registrations']].forEach(function (x) {
           var d = el('div'); add(d, el('b', null, String(x[0])), document.createTextNode(x[1])); nums.appendChild(d);
         });
         add(b, h, nums);
@@ -524,7 +527,7 @@
     var rows = base(state.dropped).filter(function (r) { return r.site === code; });
     var name = ''; rows.forEach(function (r) { if (!name && r.sname) name = r.sname; });
     var C = courses(rows), nStudents = students(rows).length;
-    viewShell(siteLabel(code, name) + (name ? ' (' + code + ')' : ''), plural(C.length, 'section') + ' · ' + plural(nStudents, 'student'),
+    viewShell(siteLabel(code, name) + (name ? ' (' + code + ')' : ''), plural(C.length, 'course') + ' · ' + plural(nStudents, 'student'),
       { placeholder: 'Search courses or students at this site', backTo: 'sites', backLabel: 'All sites' });
     chips([], 0);
     renderResults = function () {
@@ -536,7 +539,7 @@
       var blocks = el('div', 'course-blocks');
       list.forEach(function (c) {
         var p = el('div', 'panel course-block'), head = el('div', 'cb-head');
-        add(head, el('strong', null, c.course + (c.section ? ' · ' + c.section : '')), el('span', null, c.title || ''),
+        add(head, el('strong', null, courseCode(c)), el('span', null, c.title || ''),
           el('span', 'cb-meta', [termLabel(c.term), c.instr, c.credits ? c.credits + ' credits' : ''].filter(Boolean).join(' · ')),
           PROGRAMS[c.div] ? el('span', 'pill prog', PROGRAMS[c.div]) : null,
           el('span', 'cb-count', plural(c.enrolled, 'student')));
@@ -621,10 +624,10 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
   function downloadCsv() {
-    var head = ['Student', 'SIS ID', 'Email', 'Program', 'Person status', 'Term', 'Course', 'Title', 'Section', 'Instructor', 'Credits', 'Teaching site', 'Division', 'Registration'];
+    var head = ['Student', 'SIS ID', 'Email', 'Program', 'Person status', 'Term', 'Course', 'Title', 'Instructor', 'Credits', 'Where', 'Division', 'Registration'];
     var lines = [head.map(csvCell).join(',')];
     state.exportRows.forEach(function (r) {
-      lines.push([r.name, r.sis, r.email, progLabel(r.prog), r.status, termLabel(r.term), r.course, r.title, r.section, r.instr, r.credits, siteLabel(r.site, r.sname), r.div ? divLabel(r.div) : '', isDropped(r) ? 'Dropped' : 'Enrolled'].map(csvCell).join(','));
+      lines.push([r.name, r.sis, r.email, progLabel(r.prog), r.status, termLabel(r.term), courseCode(r), r.title, r.instr, r.credits, where(r), r.div ? divLabel(r.div) : '', isDropped(r) ? 'Dropped' : 'Enrolled'].map(csvCell).join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
