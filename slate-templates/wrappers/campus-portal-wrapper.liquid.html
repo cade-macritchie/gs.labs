@@ -1,0 +1,42 @@
+<!--
+  Campus Portal data portal. Portal "Campus Portal" (key campus_portal, Security
+  Type User), folder Enrollment Tools. No page of its own: the Express Portal
+  "Campus Portal (Tab)" (campus-portal-tab-express.html) fetches this portal's
+  page, reads the hidden #campusData div and posts the rows to the hosted page
+  (reports/campus-portal). Same architecture as the Enrollment Hub. No gateway,
+  Worker or key is involved.
+
+  One Liquid export, campus_rows (Custom SQL, query "campus_rows", Output Node
+  campus_rows). The SQL is slate-templates/queries/campus-portal-rows.sql; READ
+  ITS HEADER FIRST, it is a draft with three values to confirm in Slate.
+
+  Who sees what is decided INSIDE the SQL from @identity (the signed-in Slate
+  user), so a person can only ever receive their own rows:
+    campus directors / assistants   Record Access scoped to a campus record set
+                                    -> the students in that campus, every course
+                                    they are registered for, and the teaching
+                                    sites those courses are taught at.
+    bilingual program directors     Record Access scoped to a bilingual record set
+                                    (Chinese-English / Korean-English)
+                                    -> only registrations in sections whose
+                                    division code is MB (Mandarin) or KB (Korean).
+  Anyone else gets no rows at all. Someone who passes gets one k = me row per
+  scope they hold, which tells the page the check passed even when the scope has
+  no registrations yet.
+
+  Columns (one row each):
+    k        me | reg
+    scope    campus:AZC | campus:BAC | campus:PNWC | campus:RMC | campus:ONT |
+             program:MB | program:KB  (the grant that let this row through)
+    k = reg: rid (person GUID), ref (person reference ID), sis (SIS ID), name,
+             email, status (person status), term (YRTRM, e.g. 2627SP),
+             section_key, course (SUBJ NUM), title, section, instr, credits,
+             reg (registration status; D = dropped), site (J1 teaching-site
+             code), sname (site name from the map in the SQL), div (section
+             division code: MB, KB, EB ...).
+
+  The page fetch is same-origin, so the signed-in user's own session decides the
+  rows. Express Portal content is Liquid: keep "{{" "}}" "{%" "%}" only where a
+  Liquid tag is meant.
+-->
+<div id="campusData" style="display:none">{% for r in campus_rows %}<div class="r"><span class="k">{{ r.k | escape }}</span><span class="scope">{{ r.scope | escape }}</span><span class="rid">{{ r.rid | escape }}</span><span class="ref">{{ r.ref | escape }}</span><span class="sis">{{ r.sis | escape }}</span><span class="name">{{ r.name | escape }}</span><span class="email">{{ r.email | escape }}</span><span class="status">{{ r.status | escape }}</span><span class="term">{{ r.term | escape }}</span><span class="section_key">{{ r.section_key | escape }}</span><span class="course">{{ r.course | escape }}</span><span class="title">{{ r.title | escape }}</span><span class="section">{{ r.section | escape }}</span><span class="instr">{{ r.instr | escape }}</span><span class="credits">{{ r.credits | escape }}</span><span class="reg">{{ r.reg | escape }}</span><span class="site">{{ r.site | escape }}</span><span class="sname">{{ r.sname | escape }}</span><span class="div">{{ r.div | escape }}</span></div>{% endfor %}</div>

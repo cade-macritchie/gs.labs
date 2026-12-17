@@ -1,0 +1,97 @@
+<!--
+  Campus Portal homepage tab. Express Portal "Campus Portal (Tab)" (key
+  campus_portal_tab, Scope User, Security Type User), view "Home", one Static
+  Content part holding exactly the HTML below. Database > Tabs "Campus Portal"
+  (Scope Homepage, Type Portal) shows it. Leave the tab's Read Permission empty:
+  the query decides who gets rows, and anyone without a scope sees a no-access
+  message.
+
+  Data comes from the custom portal campus_portal (query campus_rows; see
+  campus-portal-wrapper.liquid.html): this page fetches /portal/campus_portal
+  (same origin, same signed-in user), reads the hidden #campusData rows with
+  DOMParser (nothing is executed), and posts them to the hosted page. It
+  re-fetches every 10 minutes. Copied from enrollment-hub-tab-express.html (same mobile-app cookie fallback).
+
+  Keep "{{", "}}", "{%" and "%}" out of this file: Express Portal content is
+  Liquid. The Static Content editor keeps the script as written.
+-->
+<div id="campusNote" style="font-family:Arial,sans-serif;font-size:14px;color:#555;padding:12px">Loading the Campus Portal...</div>
+<iframe id="campusFrame" src="https://cade-macritchie.github.io/gs.labs/reports/campus-portal/" title="Campus Portal" referrerpolicy="origin" style="width:100%;height:100vh;min-height:600px;border:0;display:block"></iframe>
+<script>
+(function () {
+  'use strict';
+  var dashboard = 'campus-portal';
+  var frameOrigin = 'https://cade-macritchie.github.io';
+  var dataUrl = '/portal/campus_portal';
+  var fields = ['k','scope','rid','ref','sis','name','email','status','term','section_key','course','title','section','instr','credits','reg','site','sname','div'];
+  var frame = document.getElementById('campusFrame');
+  var note = document.getElementById('campusNote');
+  var payload = null;
+  var finished = false;
+  function read(node, key) { var el = node.querySelector('.' + key); return el ? el.textContent.trim() : ''; }
+  function sendData() { if (payload && frame.contentWindow) frame.contentWindow.postMessage({ type: 'enrollment-dashboard-data', dashboard: dashboard, payload: payload }, frameOrigin); }
+  function parse(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    if (!doc.getElementById('campusData')) throw new Error('no data in response');
+    var all = Array.from(doc.querySelectorAll('#campusData .r')).map(function (node) {
+      var row = {};
+      fields.forEach(function (key) { row[key] = read(node, key); });
+      return row;
+    });
+    // One k = me row per scope the user holds. None means the query's access
+    // check failed, and the page shows the no-access message.
+    var scopes = all.filter(function (row) { return row.k === 'me'; }).map(function (row) {
+      var parts = row.scope.split(':');
+      return { type: parts[0], code: parts[1] || '' };
+    });
+    var regs = all.filter(function (row) { return row.k === 'reg'; });
+    return { regs: regs, scopes: scopes, access: scopes.length > 0 };
+  }
+  function openRecord(value) {
+    try { var url = new URL(String(value || ''), window.location.origin); if (url.origin === window.location.origin) window.open(url.href, '_blank', 'noopener'); } catch (e) {}
+  }
+  window.addEventListener('message', function (event) {
+    if (event.origin !== frameOrigin || event.source !== frame.contentWindow || !event.data || event.data.dashboard !== dashboard) return;
+    if (event.data.type === 'enrollment-dashboard-ready') sendData();
+    if (event.data.type === 'enrollment-dashboard-resize') frame.style.height = Math.max(600, Math.min(Number(event.data.height) || 600, 20000)) + 'px';
+    if (event.data.type === 'enrollment-dashboard-open-record') openRecord(event.data.url);
+  });
+  frame.addEventListener('load', sendData);
+
+  // Mobile fallback: the Slate mobile app doesn't send the session cookie on
+  // this fetch (503 cookie page). On the first load failing, hide the frame and
+  // offer the data portal's own page as a top-level link.
+  function fallback(reason) {
+    if (finished) return;
+    finished = true;
+    frame.style.display = 'none';
+    note.style.display = 'block';
+    note.textContent = '';
+    var msg = document.createElement('p');
+    msg.style.margin = '0 0 12px';
+    msg.textContent = 'The Campus Portal could not load inside this tab (' + reason + '). This happens in the Slate mobile app.';
+    var link = document.createElement('a');
+    link.href = dataUrl;
+    link.textContent = 'Open the data page';
+    link.style.cssText = 'display:inline-block;padding:12px 18px;background:#234048;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold';
+    note.appendChild(msg);
+    note.appendChild(link);
+  }
+  function load(first) {
+    return fetch(dataUrl, { credentials: 'same-origin' })
+      .then(function (resp) { return resp.ok ? resp.text() : Promise.reject(new Error('HTTP ' + resp.status)); })
+      .then(function (html) {
+        var next = parse(html);
+        if (first && finished) return;
+        payload = next;
+        note.style.display = 'none';
+        finished = true;
+        sendData();
+      })
+      .catch(function (err) { if (first) fallback(err.message); });
+  }
+  var timer = setTimeout(function () { fallback('timed out'); }, 20000);
+  load(true).then(function () { clearTimeout(timer); });
+  setInterval(function () { if (payload && !document.hidden) load(false); }, 600000);
+}());
+</script>
