@@ -1,0 +1,17 @@
+name = "dmin-caspio-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Non-secret config only (this repo is public). Credentials are `wrangler secret put` values,
+# see the header comment in worker.js.
+[vars]
+CASPIO_ACCOUNT = "c2gaf773"
+# Slate queries (folder "ai"): dmin_caspio_applicants (da70dc2a-0f64-4559-90b3-1f90227eaca4) and
+# dmin_caspio_references (2538491c-d856-4a8f-8b59-b6ba97b9d80e). Their web-service URLs carry an h= key,
+# so they are secrets: SLATE_APPLICANTS_URL, SLATE_REFERENCES_URL.
+# The cron only writes to Caspio when ENABLED is "true"; otherwise it is a dry run in the logs.
+ENABLED = "true"
+
+# Every 2 hours on weekdays, 11:00-23:00 UTC (about 5 AM - 5 PM Central).
+[triggers]
+crons = ["0 11-23/2 * * 1-5"]
