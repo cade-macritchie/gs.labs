@@ -60,6 +60,26 @@
     .report-grid .area-title { font-size: .8rem; }
     .report-grid .view-meta { margin-top: 4px; font-size: .8rem; }
 
+    /* ---- schedule: events | mailings ---- */
+    .sched-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    @media (max-width: 1100px) { .sched-grid { grid-template-columns: minmax(0, 1fr); } }
+    .sched-grid .area-body { gap: 6px; }
+    .sched-grid .bd-head { margin-top: 6px; }
+    .sched-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 10px 12px; border: 1px solid #e5eaec; border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .sched-row.mail { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .sched-row:hover, .sched-row:focus-visible { border-color: var(--nb-teal); background: #f3f8f8; }
+    .sched-row.past { opacity: .72; }
+    .sched-date { display: grid; justify-items: center; width: 46px; padding: 4px 0; border-radius: var(--nb-radius); background: var(--nb-black); color: #fff; }
+    .sched-date span { color: var(--nb-gold); font: 700 .6rem var(--nb-font-subheading); letter-spacing: .08em; text-transform: uppercase; }
+    .sched-date b { font: 700 1.15rem/1.1 var(--nb-font-heading); }
+    .sched-body { display: grid; gap: 2px; min-width: 0; }
+    .sched-body strong { overflow: hidden; color: var(--nb-black); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+    .sched-body span { overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+    .sched-n { display: grid; justify-items: end; color: var(--muted); font-size: .66rem; white-space: nowrap; }
+    .sched-n b { color: var(--nb-black); font: 700 1rem var(--nb-font-heading); }
+    .pill.status-running, .pill.status-scheduled { background: #dcefe9; color: #16614f; }
+    .pill.status-draft { background: #f6eccd; color: #7a5a06; }
+
     /* ---- quick search results inside a Home workspace ---- */
     .quick { display: grid; gap: 4px; }
     .quick-row { display: grid; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid #e5eaec; border-radius: var(--nb-radius); background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -169,7 +189,7 @@
     <div id="scopes" class="scope-chips" aria-label="Your campuses and programs"></div>
     <div class="hdr-ctls">
       <label id="scopeCtl" class="hdr-ctl" hidden>Showing <select id="scope"></select></label>
-      <label class="hdr-ctl">Term <select id="term"></select></label>
+      <label id="termCtl" class="hdr-ctl">Term <select id="term"></select></label>
     </div>
   </header>
 
@@ -178,6 +198,7 @@
     <nav class="sidenav" aria-label="Directors Portal">
       <a class="nav-item" href="#" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>Home</a>
       <a class="nav-item" href="#reports" data-nav="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Reports</a>
+      <a class="nav-item" href="#schedule" data-nav="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Schedule</a>
     </nav>
     <main class="content">
       <section id="home" aria-label="Home">
@@ -233,6 +254,11 @@
         </div>
       </section>
 
+      <section id="schedule" aria-label="Schedule" hidden>
+        <div class="view-head"><h1 class="view-title">Schedule</h1><span id="sched-meta" class="view-meta"></span></div>
+        <div id="sched-body"></div>
+      </section>
+
       <section id="view" hidden></section>
       <p id="note" class="note"></p>
     </main>
@@ -248,7 +274,7 @@
   var PROGRAMS = { MB: 'Mandarin Bilingual', KB: 'Korean Bilingual', EB: 'Spanish Bilingual' };
   var CAMPUSES = { AZC: 'Arizona Campus', BAC: 'Bay Area Campus', PNWC: 'Pacific Northwest Campus', RMC: 'Rocky Mountain Campus', ONT: 'Ontario Campus' };
   var NO_PROGRAM = 'Not recorded';
-  var state = { regs: [], scopes: [], term: '', scope: '', dropped: false, q: '', filter: '', shown: PAGE, open: {}, updated: null, route: { view: 'home' }, keep: false, exportRows: [], exportName: '' };
+  var state = { regs: [], scopes: [], schedule: [], term: '', scope: '', dropped: false, q: '', filter: '', shown: PAGE, open: {}, updated: null, route: { view: 'home' }, keep: false, exportRows: [], exportName: '' };
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
@@ -443,6 +469,92 @@
       host.appendChild(all);
     }
     resize();
+  }
+
+  // ---------- schedule: events and mailings in the user's campus realms ----------
+  var REALMS = { AZC: 'Arizona Campus', BAC: 'Bay Area Campus', PNWC: 'Pacific Northwest Campus', RMC: 'Rocky Mountain Campus' };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Slate sends "yyyy-mm-dd hh:mi:ss" as stored; read it as written, without a time-zone shift.
+  function parseStamp(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(v || ''));
+    return m ? { y: +m[1], mo: +m[2] - 1, d: +m[3], h: m[4] == null ? null : +m[4], mi: m[5] == null ? 0 : +m[5], key: m[0] } : null;
+  }
+  function fmtDate(t) { return t ? MONTHS[t.mo] + ' ' + t.d + ', ' + t.y : ''; }
+  function fmtTime(t) {
+    if (!t || t.h == null || (t.h === 0 && t.mi === 0)) return '';
+    var h = t.h % 12 || 12;
+    return h + (t.mi ? ':' + (t.mi < 10 ? '0' : '') + t.mi : '') + (t.h < 12 ? ' am' : ' pm');
+  }
+  function nowKey() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function mailingStatus(m) { return m.status === 'Not running' && +m.n > 0 ? 'Sent' : (m.status || ''); }
+
+  function renderSchedule() {
+    var campusScopes = state.scopes.filter(function (s) { return s.type === 'campus' && (!state.scope || state.scope === s.type + ':' + s.code); });
+    var realmNames = campusScopes.map(function (s) { return REALMS[s.code] || s.code; });
+    $('sched-meta').textContent = realmNames.length ? 'Events and mailings tagged ' + realmNames.join(', ') + ' in Slate' : '';
+    var host = $('sched-body'); host.textContent = '';
+    if (!campusScopes.length) {
+      emptyPanel(host, 'Schedule lists the events and mailings tagged with a campus realm in Slate. Your program doesn\'t have a realm yet, so there\'s nothing to show here.');
+      return;
+    }
+    var rows = state.schedule.filter(function (r) { return !state.scope || r.scope === state.scope; });
+    var now = nowKey();
+    var events = rows.filter(function (r) { return r.k === 'event'; }).map(function (r) { r.t = parseStamp(r.start); r.e = parseStamp(r.finish); return r; });
+    var upcoming = events.filter(function (r) { return (r.e || r.t) && (r.e || r.t).key >= now; }).sort(function (a, b) { return a.t.key < b.t.key ? -1 : 1; });
+    var past = events.filter(function (r) { return upcoming.indexOf(r) < 0; }).sort(function (a, b) { return (a.t ? a.t.key : '') < (b.t ? b.t.key : '') ? 1 : -1; });
+    var order = { Running: 0, Scheduled: 1, Draft: 2, Sent: 3, 'Not running': 4 };
+    var mailings = rows.filter(function (r) { return r.k === 'mailing'; })
+      .sort(function (a, b) { return (order[mailingStatus(a)] - order[mailingStatus(b)]) || String(b.start).localeCompare(String(a.start)); });
+
+    var grid = el('div', 'sched-grid');
+    // Events
+    var evBox = el('article', 'area sites'), evHead = el('div', 'area-head');
+    evHead.appendChild(el('div', null)).appendChild(el('h2', 'area-title', 'Events'));
+    evHead.firstChild.appendChild(el('div', 'view-meta', plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + past.length + ' in the last 60 days' : '')));
+    var evBody = el('div', 'area-body');
+    if (!events.length) evBody.appendChild(el('p', 'quiet', 'No events are tagged with this realm yet. Set an event\'s Realm in Slate to list it here.'));
+    if (upcoming.length) { evBody.appendChild(el('p', 'bd-head', 'Upcoming')); upcoming.forEach(function (r) { evBody.appendChild(eventRow(r)); }); }
+    if (past.length) { evBody.appendChild(el('p', 'bd-head', 'Recent')); past.forEach(function (r) { evBody.appendChild(eventRow(r, true)); }); }
+    add(evBox, evHead, evBody);
+    // Mailings
+    var mBox = el('article', 'area courses'), mHead = el('div', 'area-head');
+    mHead.appendChild(el('div', null)).appendChild(el('h2', 'area-title', 'Mailings'));
+    var live = mailings.filter(function (m) { var s = mailingStatus(m); return s === 'Running' || s === 'Scheduled'; }).length;
+    mHead.firstChild.appendChild(el('div', 'view-meta', plural(mailings.length, 'mailing') + (live ? ' · ' + live + ' running or scheduled' : '')));
+    var mBody = el('div', 'area-body');
+    if (!mailings.length) mBody.appendChild(el('p', 'quiet', 'No mailings are tagged with this realm yet. Set a mailing\'s Realm in Slate to list it here.'));
+    mailings.forEach(function (m) { mBody.appendChild(mailingRow(m)); });
+    add(mBox, mHead, mBody);
+    add(grid, evBox, mBox);
+    host.appendChild(grid);
+  }
+  function eventRow(r, past) {
+    var b = el('button', 'sched-row' + (past ? ' past' : '')); b.type = 'button'; b.title = 'Open the event in Slate';
+    var date = el('span', 'sched-date');
+    add(date, el('span', null, r.t ? MONTHS[r.t.mo] : ''), el('b', null, r.t ? String(r.t.d) : '?'));
+    var body = el('span', 'sched-body');
+    var when = [r.t ? fmtDate(r.t) : '', fmtTime(r.t)].filter(Boolean).join(' · ');
+    if (r.e && r.t && r.e.key.slice(0, 10) !== r.t.key.slice(0, 10)) when = fmtDate(r.t) + ' – ' + fmtDate(r.e);
+    add(body, el('strong', null, r.name || '(untitled event)'), el('span', null, [when, r.place].filter(Boolean).join(' · ')));
+    var n = el('span', 'sched-n'); add(n, el('b', null, String(+r.n || 0)), document.createTextNode(+r.n === 1 ? 'registration' : 'registrations'));
+    add(b, date, body, n);
+    b.addEventListener('click', function () { if (r.id) post({ type: 'enrollment-dashboard-open-record', url: '/manage/event/form?id=' + encodeURIComponent(r.id) }); });
+    return b;
+  }
+  function mailingRow(m) {
+    var s = mailingStatus(m), t = parseStamp(m.start), e = parseStamp(m.finish);
+    var b = el('button', 'sched-row mail'); b.type = 'button'; b.title = 'Open the mailing in Slate';
+    var body = el('span', 'sched-body');
+    var when = t ? (e ? fmtDate(t) + ' – ' + fmtDate(e) : 'From ' + fmtDate(t)) : '';
+    add(body, el('strong', null, m.name || '(untitled mailing)'), el('span', null, when));
+    var st = el('span', 'pill status-' + s.toLowerCase().replace(/\s+/g, '-'), s);
+    var n = el('span', 'sched-n'); add(n, el('b', null, String(+m.n || 0)), document.createTextNode('sent'));
+    add(b, body, st, n);
+    b.addEventListener('click', function () { if (m.id) post({ type: 'enrollment-dashboard-open-record', url: '/manage/deliver/mailing?id=' + encodeURIComponent(m.id) }); });
+    return b;
   }
 
   // ---------- reports: the counts and breakdowns ----------
@@ -684,7 +796,7 @@
   // ---------- routing (#students, #courses, #sites, #site/CODE) ----------
   function parseRoute() {
     var h = String(location.hash || '').replace(/^#\/?/, '');
-    if (h === 'students' || h === 'courses' || h === 'sites' || h === 'reports') return { view: h };
+    if (h === 'students' || h === 'courses' || h === 'sites' || h === 'reports' || h === 'schedule') return { view: h };
     var m = /^site\/(.+)$/.exec(h);
     if (m) { try { return { view: 'site', site: decodeURIComponent(m[1]) }; } catch (e) {} }
     return { view: 'home' };
@@ -709,14 +821,16 @@
   function render() {
     if ($('app').hidden) return;   // no data yet
     var v = state.route.view;
-    $('home').hidden = v !== 'home'; $('reports').hidden = v !== 'reports'; $('view').hidden = v === 'home' || v === 'reports';
+    var page = v === 'home' || v === 'reports' || v === 'schedule';
+    $('home').hidden = v !== 'home'; $('reports').hidden = v !== 'reports'; $('schedule').hidden = v !== 'schedule'; $('view').hidden = page;
+    $('termCtl').hidden = v === 'schedule';   // the schedule isn't split by term
     // The full-screen views belong to Home in the sidebar.
     Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (a) {
-      var on = a.getAttribute('data-nav') === (v === 'reports' ? 'reports' : 'home');
+      var on = a.getAttribute('data-nav') === (v === 'reports' || v === 'schedule' ? v : 'home');
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (v === 'home') renderHome(); else if (v === 'reports') renderReports(); else renderView();
+    if (v === 'home') renderHome(); else if (v === 'reports') renderReports(); else if (v === 'schedule') renderSchedule(); else renderView();
     $('note').textContent = 'Shows only the records Slate lets you see: your campus\'s students, or your bilingual program\'s courses. Counts leave out dropped registrations. Program is the student\'s current degree from Jenzabar. ' +
       (state.updated ? 'Updated ' + state.updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '');
     resize();
@@ -779,6 +893,7 @@
       return;
     }
     state.regs = Array.isArray(p.regs) ? p.regs : [];
+    state.schedule = Array.isArray(p.schedule) ? p.schedule : [];
     state.scopes = Array.isArray(p.scopes) ? p.scopes : [];
 
     // Scope indicators live in the top bar; more than one scope also gets a "Showing" picker.

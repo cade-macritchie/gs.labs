@@ -33,10 +33,17 @@
              section_key, course (SUBJ NUM), title, section, instr, credits,
              reg (registration status; D = dropped), site (J1 teaching-site
              code), sname (site name from the map in the SQL), div (section
-             division code: MB, KB, EB ...).
+             division code: MB, KB, EB ...), prog (current degree).
+
+  A second export, campus_schedule (query "campus_schedule", SQL in
+  slate-templates/queries/campus-portal-schedule.sql, linked to the same method),
+  fills the hidden #campusSchedule div: events and Deliver mailings whose Realm
+  is a campus the user holds. Columns k (event | mailing), scope, id, name,
+  start, finish, place, status, n.
 
   The page fetch is same-origin, so the signed-in user's own session decides the
   rows. Express Portal content is Liquid: keep "{{" "}}" "{%" "%}" only where a
   Liquid tag is meant.
 -->
 <div id="campusData" style="display:none">{% for r in campus_rows %}<div class="r"><span class="k">{{ r.k }}</span><span class="scope">{{ r.scope }}</span><span class="rid">{{ r.rid }}</span><span class="ref">{{ r.ref }}</span><span class="sis">{{ r.sis }}</span><span class="name">{{ r.name }}</span><span class="email">{{ r.email }}</span><span class="status">{{ r.status }}</span><span class="term">{{ r.term }}</span><span class="section_key">{{ r.section_key }}</span><span class="course">{{ r.course }}</span><span class="title">{{ r.title }}</span><span class="section">{{ r.section }}</span><span class="instr">{{ r.instr }}</span><span class="credits">{{ r.credits }}</span><span class="reg">{{ r.reg }}</span><span class="site">{{ r.site }}</span><span class="sname">{{ r.sname }}</span><span class="div">{{ r.div }}</span><span class="prog">{{ r.prog }}</span></div>{% endfor %}</div>
+<div id="campusSchedule" style="display:none">{% for r in campus_schedule %}<div class="s"><span class="k">{{ r.k }}</span><span class="scope">{{ r.scope }}</span><span class="id">{{ r.id }}</span><span class="name">{{ r.name }}</span><span class="start">{{ r.start }}</span><span class="finish">{{ r.finish }}</span><span class="place">{{ r.place }}</span><span class="status">{{ r.status }}</span><span class="n">{{ r.n }}</span></div>{% endfor %}</div>

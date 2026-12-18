@@ -25,6 +25,7 @@
   var frameOrigin = 'https://cade-macritchie.github.io';
   var dataUrl = '/portal/campus_portal';
   var fields = ['k','scope','rid','ref','sis','name','email','status','term','section_key','course','title','section','instr','credits','reg','site','sname','div','prog'];
+  var scheduleFields = ['k','scope','id','name','start','finish','place','status','n'];
   var frame = document.getElementById('campusFrame');
   var note = document.getElementById('campusNote');
   var payload = null;
@@ -46,7 +47,13 @@
       return { type: parts[0], code: parts[1] || '' };
     });
     var regs = all.filter(function (row) { return row.k === 'reg'; });
-    return { regs: regs, scopes: scopes, access: scopes.length > 0 };
+    // Events and mailings in the user's campus realms (query campus_schedule).
+    var schedule = Array.from(doc.querySelectorAll('#campusSchedule .s')).map(function (node) {
+      var row = {};
+      scheduleFields.forEach(function (key) { row[key] = read(node, key); });
+      return row;
+    });
+    return { regs: regs, scopes: scopes, schedule: schedule, access: scopes.length > 0 };
   }
   function openRecord(value) {
     try { var url = new URL(String(value || ''), window.location.origin); if (url.origin === window.location.origin) window.open(url.href, '_blank', 'noopener'); } catch (e) {}
